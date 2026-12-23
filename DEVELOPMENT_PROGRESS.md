@@ -28,6 +28,7 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 2.1 | Final data-recovery verification | Complete | `checkpoint/phase2.1-start` = `3cbd105` (before), `checkpoint/phase2.1-end` = `aff6ef6` (after) | Approved for continued development only, not for production release |
 | 3A | Premium UI/UX design proposal (no app changes) | Complete | `checkpoint/phase3a-start` = `b4c846f` (before), `checkpoint/phase3a-end`, `checkpoint/phase3a-review` = `08df094` (after) | Design direction approved with corrections (Phase 3B message) |
 | 3B (foundations) | Design tokens, base components, mobile navigation and action dock | Complete on `develop`, waiting for approval. Active workout and other screens not started | `checkpoint/phase3b-start` = `08df094`, `-step1` = `af968b1`, `-step2` = `8a83061`, `-step3` = `fcfd989` | Pending |
+| 3B QA correction 1 | Readiness status contradicted muscle recovery (ChatGPT QA on staging gym-v77) | Fixed on `develop` (gym-v78), staging updated, waiting for review | `checkpoint/phase3b-qa1-start` = `cb220d2` (before), `checkpoint/phase3b-qa1-fix` (after) | Pending |
 | 3B (screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -58,6 +59,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
     3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
 
 ## Test results
+
+Phase 3B QA correction 1 (gym-v78): `tests/baseline.js` **29/29 PASS** (28 existing + new `readinessConsistent`, which failed on `cb220d2`); layout 0 problems; dock 16/16; components 0 problems. Details: `docs/AUDIT_PHASE3B.md` section 9.
 
 Phase 3B foundations, on `develop` (details: `docs/AUDIT_PHASE3B.md` section 4):
 
@@ -120,6 +123,8 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 - **Before production release: partial-versus-full workout backup reconciliation.** Decide and test how a partial recovery backup of an open workout reconciles with a later full backup of the same workout.
 - Phase 3A decisions taken in Phase 3B: recovery colours are green / amber / red with neutral grey for no data, always with a word. A Cyrillic font is **not needed**: body text uses system fonts that include Cyrillic on Apple, Windows and Android (reasoning in `docs/AUDIT_PHASE3B.md` section 3).
 - Phase 3B: the new tab bar and action dock still need real-device checks (safe areas, dynamic viewport height, dock above the iPhone home indicator). The `.hx-*` components are not yet used by any screen.
+- Staging: https://hyperionx-staging.github.io/ (repository `hyperionx-staging/hyperionx-staging.github.io`), a separate origin from production, with cloud sync off. Identified by its on-screen label and `/version.json`.
+- Home readiness: the big number is still the 14-muscle average, so it can stay high next to "Partial recovery" after a one-muscle workout. Changing the number would change the recovery algorithm (not requested).
 - Service worker: the Google Fonts cache is deleted on every version update, so fonts download again (minor, pre-existing).
 - T3: Git history is about 270 MB, mostly old test screenshots.
 - T4: README out of date; asset credits inconsistent between README and source files.
@@ -134,6 +139,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v78 | 2026-12-23 | QA correction on `develop` and staging only: Home readiness says "full recovery" only when every muscle is ready |
 | gym-v77 | 2026-12-23 | Phase 3B step 3 on `develop` only: restyled bottom tab bar, 44 px desktop tabs, Home action dock |
 | gym-v76 | 2026-12-23 | Phase 3B step 2 on `develop` only: `.hx-*` base components (unused by screens yet) |
 | gym-v75 | 2026-12-23 | Phase 3B step 1 on `develop` only: `--hx-*` design tokens (no visual change) |
@@ -220,3 +226,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B | tests/baseline.js | `swUpgrade` reads the version from `sw.js` |
 | 3B | tests/layout.js, tests/components.html, tests/components.js, tests/dock.js | Created (layout matrix, component gallery and check, dock check) |
 | 3B | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Documentation |
+| 3B QA1 | js/app.js | Readiness status: "full recovery" only when every muscle is ready (one condition in `dash()`) |
+| 3B QA1 | sw.js | gym-v78 |
+| 3B QA1 | tests/baseline.js | New test `readinessConsistent` (he/en/ru × 3 scenarios) |
+| 3B QA1 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Documentation |

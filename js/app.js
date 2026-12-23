@@ -279,7 +279,9 @@ function glowRing(f){const C=2*Math.PI*50,c2=2*Math.PI*38;
   return `<svg class="gring" viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="50" class="gtr"/><circle cx="62" cy="62" r="50" class="gar" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C*(1-Math.max(.02,f))).toFixed(1)}"/>
   <circle cx="62" cy="62" r="38" class="gin" style="stroke-dasharray:${(c2*.86).toFixed(1)} ${(c2*.14).toFixed(1)}"/></svg>`}
 function dash(S,wk){
-  const nd=recNo(),{r}=recovery(),ks=Object.keys(r),avg=Math.round(ks.reduce((a,k)=>a+r[k],0)/ks.length),rd=ks.filter(k=>r[k]>=90).length,lv=avg>=85?0:avg>=60?1:2,last=hist[0];
+  const nd=recNo(),{r}=recovery(),ks=Object.keys(r),avg=Math.round(ks.reduce((a,k)=>a+r[k],0)/ks.length),rd=ks.filter(k=>r[k]>=90).length,
+    /* the average can stay high while a few muscles are still fatigued (one bench set: 92% with chest at 58%), so "full recovery" needs every muscle ready */
+    lv=avg<60?2:avg>=85&&rd===ks.length?0:1,last=hist[0];
   const days=last?Math.max(0,Math.floor((new Date().setHours(0,0,0,0)-new Date(last.start).setHours(0,0,0,0))/DAY)):0;
   /* session forecast: last volume of each planned exercise, planned sets, typical duration */
   const est=S.ex.reduce((a,n)=>a+(series(n).at(-1)?.vol||0),0),recent=hist.slice(0,10),vmax=Math.max(est,...recent.map(vol),1);
