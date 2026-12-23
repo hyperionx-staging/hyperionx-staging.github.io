@@ -372,14 +372,43 @@ function wBody(c){let out='';for(let i=0;i<c.ex.length;){const M=ssMembers(i),tg
   const cards=M.map((k,x)=>exCard(c.ex[k],k)+(x<M.length-1?ssLinkBtn(k,true):'')).join('');
   out+=M.length>1?`<div class="ssg"><div class="ssh"><b>${T.ssTitle(tg[0])}</b><span>${T.ssP}</span></div>${cards}</div>`:cards;
   const last=M.at(-1);if(last<c.ex.length-1)out+=ssLinkBtn(last,false);i=last+1}return out}
+/* ---------- Phase 3B: current-set card ----------
+   Shows the next set in the order sets are performed (seq/nextSet, same as gym mode). It writes the same set fields
+   through the same handlers: steppers change s.w / s.r like gym mode's gmStep, the fields use the "set" input handler,
+   "Done set" calls ACT.done (validation, rest timer, supersets). The full exercise list below stays as it was, so every
+   exercise, set, warm-up, superset, option and earlier set can still be edited there. */
+function cwCard(){const c=cur,q=seq();if(!c||!q.length)return'';const nx=nextSet(),doneN=q.filter(([i,j])=>c.ex[i].sets[j].done).length,pc=Math.round(100*doneN/q.length);
+  const prog=`<div class="cwp"><span>${T.wcProg(`<bdi>${doneN}</bdi>`,`<bdi>${q.length}</bdi>`)}</span><span dir="ltr">${pc}%</span><i aria-hidden="true"><em style="width:${pc}%"></em></i></div>`;
+  if(!nx)return prog+`<section class="hx-card cw cwall"><h2 class="hx-title">${T.gmAll}</h2><p class="hx-cap">${T.gmAllP}</p></section>`;
+  const[i,j]=nx,e=c.ex[i],s=e.sets[j],h=ph(e,j),tag=ssTags()[i],ws=e.sets.filter(x=>!!x.wu===!!s.wu),nth=ws.indexOf(s)+1,p=prevMap[e.name];
+  const pj=s.wu?null:p?.[ws.indexOf(s)],sug=!s.wu&&suggest(e.name),stp=gmStepOf(e.name);
+  const meta=[sug?`${T.gmTarget} <bdi dir="ltr">${sug.w?esc(wS(sug.w))+' × ':''}${esc(sug.r)}</bdi>`:'',pj?`${T.gmLast} <bdi dir="ltr">${sx(pj)}</bdi>`:''].filter(Boolean).join(' · ');
+  const field=(f,lab,val,phv,step,mode)=>`<div class="hx-field"><span class="hx-stepper__label">${lab}</span><div class="hx-stepper">
+    <button data-act="cwStep" data-i="${i}" data-j="${j}" data-f="${f}" data-d="-1" aria-label="${T.gmLess(step)}">−</button>
+    <input id="cw-${f}" data-in="set" data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${mode}" enterkeyhint="done" value="${esc(val)}" placeholder="${esc(phv)}" aria-label="${lab}">
+    <button data-act="cwStep" data-i="${i}" data-j="${j}" data-f="${f}" data-d="1" aria-label="${T.gmMoreA(step)}">+</button></div></div>`;
+  const chips=e.sets.map((x,k)=>x.done?`<button class="cwchip" data-act="cwEdit" data-i="${i}" data-j="${k}"><i aria-hidden="true"></i><bdi dir="ltr">${setLab(e,k)} · ${esc(wS(first(x.w,'0')))} × ${esc(x.r)}</bdi></button>`:'').join('');
+  /* next up: the following exercises that still have sets to do, in workout order */
+  const seen=new Set([i]),up=[];for(const[a,b]of q){if(seen.has(a)||c.ex[a].sets[b].done)continue;seen.add(a);const E=c.ex[a],left=E.sets.filter(x=>!x.done&&!x.wu).length,hh=ph(E,E.sets.findIndex(x=>!x.done));
+    up.push(`<button class="hx-row cwup" data-act="cwGo" data-i="${a}"><span class="hx-row__main"><b>${esc(nm(E.name))}</b></span><span class="hx-row__end"><bdi dir="ltr">${left}${hh.r?` × ${esc(hh.r)}`:''}</bdi></span><i class="hx-chev" aria-hidden="true"></i></button>`);if(up.length>=3)break}
+  return prog+`<section class="hx-card hx-card--hero cw${s.wu?' cwwu':''}" id="cwc" aria-label="${esc(nm(e.name))}">
+    <div class="cwh"><div class="cwt"><span class="cwset">${tag?`${T.ssTitle(tag[0])} · `:''}${(s.wu?T.gmWarmOf:T.gmSetOf)(nth,ws.length)}</span><h2 class="hx-title">${esc(nm(e.name))}</h2>${musTxt(e.name)}</div>${demoBtn(e.name,'cwdemo')}</div>
+    ${meta?`<p class="cwmeta">${meta}</p>`:''}
+    <div class="cwf">${field('w',`${T.wcW}, ${T.kg}`,wS(s.w),wS(h.w),stp,'decimal')}${field('r',T.reps,s.r,h.r,1,'numeric')}</div>
+    ${chips?`<div class="cwchips">${chips}</div>`:''}
+    ${fq&&c.ex[fq[0]]?.sets[fq[1]]?.done&&!c.ex[fq[0]].sets[fq[1]].wu?`<div class="cwfeel"><small><bdi dir="ltr">${esc(nm(c.ex[fq[0]].name))} · ${setLab(c.ex[fq[0]],fq[1])}</bdi></small>${feelBtns(fq[0],fq[1],c.ex[fq[0]].sets[fq[1]].f,'cwf2')}</div>`:''}
+    <button class="hx-btn hx-btn--primary hx-btn--done hx-btn--block cwdone" data-act="cwDone" data-i="${i}" data-j="${j}"><span>${s.wu?T.gmDone:T.wcDone(setLab(e,j))}</span></button>
+  </section>${up.length?`<h3 class="cwnh">${T.wcNext}</h3><div class="cwnext">${up.join('')}</div>`:''}`}
 function viewWorkout(){
-  const c=cur;
+  const c=cur,body=wBody(c),card=cwCard();
   return `<div class="whead"><input class="wname" id="wname" data-in="wname" value="${esc(nm(c.name))}" aria-label="${T.wname}">
   <div class="wstat"><div><span>${T.hDur}</span><b id="wclock" dir="ltr">${clock(Date.now()-c.start)}</b></div><div><span>${T.hSets}</span><b>${nSets(c)}</b></div><div><span>${T.hVol}</span><b><bdi>${nW(vol(c),0)}</bdi> <small>${T.kg}</small></b></div></div>
   <p class="legend"><span><i class="lg1"></i>${T.main}</span><span><i class="lg2"></i>${T.helper}</span></p></div>
   ${isDeload()?`<p class="dlnote"><b>${T.dlOn}</b> ${T.dlW}</p>`:''}
-  ${c.ex.length?`<button class="pri gmb" data-act="gm">${T.gmBtn}</button>`:''}
-  ${wBody(c)||`<p class="sub empty">${T.noEx}</p>`}
+  ${card}
+  ${c.ex.length?`<button class="ghost gmb" data-act="gm">${T.gmBtn}</button>`:''}
+  ${card?`<h3 class="cwnh cwallh">${T.wcAll}</h3>`:''}
+  ${body||`<p class="sub empty">${T.noEx}</p>`}
   <div class="wfoot"><button class="ghost" data-act="addEx">${T.addEx}</button><span class="sp"></span><button class="ghost" data-act="cancelW">${T.cancel}</button><button class="pri" data-act="finish">${T.finish}</button></div>`;
 }
 /* 80×5, 80×5, 80×5 → 80×5 ×3 */
@@ -492,10 +521,14 @@ function render(){
   cdSync();phHydrate();dockSync();
 }
 /* Phase 3B: action dock. On phones the screen's primary action sits above the bottom tab bar, in thumb reach.
-   It repeats an existing button's data-act, so the same handler runs. Shown on Home (no open workout) only, for now. */
-function dockSync(){const d=$('dock');if(!d)return;const S=tab==='now'&&!cur?sessInfo():null;
-  d.innerHTML=S?`<button class="hx-btn hx-btn--primary hx-btn--block" ${S.act}><i class="tmark" aria-hidden="true"></i><span>${T.hGo}</span></button>`:'';
-  d.hidden=!S;document.body.classList.toggle('hx-has-dock',!!S);dockH()}
+   It repeats an existing button's data-act, so the same handler runs. Home: start; open workout: Done set and the spotter. */
+function dockSync(){const d=$('dock');if(!d)return;const S=tab==='now'&&!cur?sessInfo():null,nx=tab==='now'&&cur?nextSet():null,all=!!(tab==='now'&&cur&&cur.ex.length&&!nx),none=!!(tab==='now'&&cur&&!cur.ex.length);
+  /* in a workout the dock holds "Done set N" (the set table's own done handler) and the camera spotter for that exercise */
+  d.innerHTML=S?`<button class="hx-btn hx-btn--primary hx-btn--block" ${S.act}><i class="tmark" aria-hidden="true"></i><span>${T.hGo}</span></button>`:
+    nx?(([i,j])=>{const e=cur.ex[i],s=e.sets[j];return `<div class="hx-dockrow"><button class="hx-btn hx-btn--primary hx-btn--done" id="dkdone" data-act="done" data-i="${i}" data-j="${j}"><i class="cwtick" aria-hidden="true"></i><span>${s.wu?T.gmDone:T.wcDone(setLab(e,j))}</span></button><button class="hx-btn hx-btn--secondary hx-btn--icon dkspot" data-act="spot" data-i="${i}" aria-label="${T.spBtn}"><i class="spic" aria-hidden="true"></i></button></div>`})(nx):
+    all?`<button class="hx-btn hx-btn--primary hx-btn--done hx-btn--block" id="dkfin" data-act="finish"><span>${T.finish}</span></button>`:
+    none?`<button class="hx-btn hx-btn--primary hx-btn--block" id="dkadd" data-act="addEx"><span>${T.addEx}</span></button>`:'';
+  const on=!!(S||nx||all||none);d.hidden=!on;d.classList.toggle('hx-dock--wk',!!(nx||all||none));document.body.classList.toggle('hx-has-dock',on);dockH()}
 function dockH(){const d=$('dock');document.documentElement.style.setProperty('--hx-dock',d&&!d.hidden&&d.offsetHeight?d.offsetHeight+'px':'0px')}
 if(window.ResizeObserver&&$('dock'))new ResizeObserver(dockH).observe($('dock'));
 function renderKeep(focusId){const a=focusId||document.activeElement?.id;render();if(a&&$(a))$(a).focus({preventScroll:true})}
@@ -2234,7 +2267,7 @@ const ACT={
     const h=ph(e,+d.j);if(s.w==='')s.w=h.w;if(s.r==='')s.r=h.r;
     if(!(+s.r>0)){saveCur();renderKeep(`r-${d.i}-${d.j}`);toast(T.needReps);return}
     if(!(+s.w>=0)||+s.w>650||+s.r>200){saveCur();renderKeep(+s.r>200?`r-${d.i}-${d.j}`:`w-${d.i}-${d.j}`);toast(T.setBad);return}
-    s.done=true;fq=s.wu?fq:[+d.i,+d.j];saveCur();renderKeep();if(!gmOn)requestAnimationFrame(()=>$(`ex-${d.i}`)?.querySelector('.frow')?.scrollIntoView({block:'nearest',behavior:'smooth'}));return afterSet(+d.i,+d.j)},
+    s.done=true;fq=s.wu?fq:[+d.i,+d.j];saveCur();renderKeep();if(!gmOn&&!$('cwc'))requestAnimationFrame(()=>$(`ex-${d.i}`)?.querySelector('.frow')?.scrollIntoView({block:'nearest',behavior:'smooth'}));return afterSet(+d.i,+d.j)},
   feel:d=>{const s=cur?.ex[d.i]?.sets[d.j];if(!s)return;s.f=+d.v;fq=null;saveCur();vib(10);if(tBigOn)$('tfeel').innerHTML='';if(gmOn)gymRender();renderKeep()},
   feelOpen:d=>{fq=[+d.i,+d.j];render();$(`ex-${d.i}`)?.querySelector('.frow')?.scrollIntoView({block:'nearest',behavior:'smooth'})},
   dlStart:()=>{st.dlW=weekStart(Date.now());delete st.dlOff;saveSt();render();toast(T.dlStarted)},
@@ -2331,6 +2364,13 @@ const ACT={
     else{const id=a.sg||uid(),old=b.sg;a.sg=id;if(old)cur.ex.forEach(e=>{if(e.sg===old)e.sg=id});b.sg=id}
     ssNorm();saveCur();renderKeep(el.id)},
   gm:()=>gmOn?gmClose():gmOpen(),
+  /* current-set card: same step rule as gym mode, same done handler as the set table */
+  cwStep:d=>{const e=cur?.ex[d.i],s=e?.sets[d.j];if(!s)return;const f=d.f,h=ph(e,+d.j),step=f==='w'?gmStepOf(e.name):1;
+    const raw=first(s[f],h[f],'0'),v=+String(f==='w'?wS(raw):raw).replace(',','.')||0,nv=String(Math.max(0,Math.round((v+ +d.d*step)*100)/100));s[f]=f==='w'?wIn(nv):nv;saveCur();
+    for(const el of [$('cw-'+f),$(`${f}-${d.i}-${d.j}`)])if(el)el.value=nv;const el=$('cw-'+f);if(el){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}vib(8)},
+  cwDone:d=>{const ok=ACT.done({i:+d.i,j:+d.j});if(cur?.ex[d.i]?.sets[d.j]?.done)vib(20);return ok},
+  cwEdit:d=>{const el=$(`w-${d.i}-${d.j}`);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true})},
+  cwGo:d=>$(`ex-${d.i}`)?.scrollIntoView({block:'start',behavior:'smooth'}),
   gmGo:d=>gmGo(+d.d),
   gmStep:d=>{const[i,j]=seq()[gmK]||[];const e=cur?.ex[i];if(!e)return;const s=e.sets[j],f=d.f,h=ph(e,j),step=f==='w'?gmStepOf(e.name):1;
     const raw=first(s[f],h[f],'0'),v=+String(f==='w'?wS(raw):raw).replace(',','.')||0,nv=String(Math.max(0,Math.round((v+ +d.d*step)*100)/100));s[f]=f==='w'?wIn(nv):nv;saveCur();
@@ -2370,7 +2410,8 @@ const IN={
   ...PH_IN,
   ...ME_IN,
   wname:el=>{cur.name=el.value;saveCur()},
-  set:el=>{const d=el.dataset;let v=el.value.replace(',','.').trim();const c=d.f==='r'?v.replace(/\D/g,''):v.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');if(c!==v){v=c;el.value=c}cur.ex[d.i].sets[d.j][d.f]=d.f==='w'?wIn(v):v;saveCur()},
+  set:el=>{const d=el.dataset;let v=el.value.replace(',','.').trim();const c=d.f==='r'?v.replace(/\D/g,''):v.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');if(c!==v){v=c;el.value=c}cur.ex[d.i].sets[d.j][d.f]=d.f==='w'?wIn(v):v;saveCur();
+    const tw=el.id.startsWith('cw-')?$(`${d.f}-${d.i}-${d.j}`):$('cw-'+d.f);if(tw&&tw!==el&&tw.dataset.i===d.i&&tw.dataset.j===d.j)tw.value=el.value},
   exNote:el=>{cur.ex[el.dataset.i].note=el.value.slice(0,500);saveCur()},
   exRest:el=>{const e=cur.ex[el.dataset.i];st.restBy[e.name]=+el.value;saveSt();if(e.rest){e.rest=+el.value;saveCur()}},
   pq:drawPick,

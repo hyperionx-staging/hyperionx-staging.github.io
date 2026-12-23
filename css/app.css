@@ -2236,3 +2236,78 @@ body:has(#timer.on){padding-bottom:calc(var(--nav-h) + 132px)}
   body.hx-has-dock:has(#timer.on){padding-bottom:calc(var(--nav-h) + var(--hx-dock) + 132px)}
   body.hx-has-dock .toast,body.hx-has-dock .timer{bottom:calc(var(--nav-h) + var(--hx-dock) + 12px)}
 }
+
+/* ==========================================================================
+   Phase 3B · step 4 · active workout: current-set card, steppers, Done set
+   New classes only (cw*, hx-dockrow); the exercise list below the card keeps its own styles.
+   ========================================================================== */
+.cwp{display:grid;grid-template-columns:1fr auto;gap:6px var(--hx-2);margin:var(--hx-3) 0 var(--hx-2);font:600 var(--hx-fs-cap)/1.3 var(--hx-font);color:var(--hx-mu)}
+.cwp>i{grid-column:1/-1;height:6px;border-radius:99px;background:var(--hx-s2);overflow:hidden}
+.cwp>i>em{display:block;height:100%;border-radius:inherit;background:var(--hx-acc);transition:width var(--hx-dur) var(--hx-ease)}
+.cw{display:grid;gap:var(--hx-3);margin-bottom:var(--hx-4)}
+.cwh{display:flex;gap:var(--hx-3);align-items:flex-start}
+.cwt{flex:1;min-width:0}
+.cwset{display:block;font:700 var(--hx-fs-cap)/1.3 var(--hx-font);color:var(--hx-acc-ink);margin-block-end:2px}
+.cwwu .cwset{color:var(--hx-warn)}
+.cw .hx-title{overflow-wrap:anywhere}
+.cw .mus{margin-top:4px}
+/* the demo button keeps its handler; here it is a 44 px round button */
+.cw .cwdemo{flex:none;min-width:var(--hx-tap);min-height:var(--hx-tap);border-radius:var(--hx-r-ctl);border:1px solid var(--hx-line);background:var(--hx-s2);color:var(--hx-ink);padding:0 var(--hx-3)}
+.cwmeta{margin:0;padding:10px var(--hx-3);border-radius:var(--hx-r-ctl);background:var(--hx-s2);font:500 14px/1.35 var(--hx-font);color:var(--hx-ink)}
+.cwf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--hx-2)}
+.cw .hx-stepper{background:var(--hx-bg)}
+.hx-stepper>input.bump{animation:cwbump .18s var(--hx-ease)}
+@keyframes cwbump{50%{transform:scale(1.08)}}
+.cwchips{display:flex;flex-wrap:wrap;gap:var(--hx-2)}
+.cwchip{display:inline-flex;align-items:center;gap:6px;min-height:var(--hx-tap);padding:0 var(--hx-3);border-radius:var(--hx-r-chip);border:1px solid var(--hx-line);background:var(--hx-s2);color:var(--hx-ink);font:600 14px/1 var(--hx-font);cursor:pointer}
+/* a check mark is not mirrored in Hebrew, so physical borders */
+.cwchip>i,.cwtick{width:14px;height:8px;border-left:2.4px solid currentColor;border-bottom:2.4px solid currentColor;transform:rotate(-45deg) translate(1px,-2px);flex:none}
+.cwchip>i{color:var(--hx-acc-ink)}
+.cwall{text-align:center;padding:var(--hx-6) var(--hx-4)}
+.cwnh{margin:var(--hx-5) 0 var(--hx-2);font:700 var(--hx-fs-cap)/1.3 var(--hx-font);color:var(--hx-mu);letter-spacing:0;text-transform:none}
+.cwnext{border:1px solid var(--hx-line);border-radius:var(--hx-r-card);background:var(--hx-s1);overflow:hidden}
+.cwup{cursor:pointer}
+.cwallh{margin-top:var(--hx-6)}
+/* gym mode stays available, as a secondary action instead of the dominant orange bar */
+html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;background:var(--hx-s1)!important;border:1px solid var(--hx-line)!important;color:var(--hx-ink)!important;
+  font:700 var(--hx-fs-body)/1.2 var(--hx-font)!important;letter-spacing:0!important;text-transform:none!important;border-radius:var(--hx-r-ctl)!important;margin:0 0 var(--hx-2)!important}
+
+/* dock in a workout: Done set (64 px) and the spotter */
+.hx-dockrow{display:flex;gap:var(--hx-2);max-width:520px;margin-inline:auto}
+.hx-dockrow>.hx-btn--done{flex:1;min-width:0;gap:10px;padding:0 14px}
+.hx-dockrow>.dkspot{flex:none;width:var(--hx-tap-done);min-height:var(--hx-tap-done);border-radius:20px}
+.dkspot .spic{width:24px;height:24px}
+@media(max-width:759px){
+  /* on phones Done set lives in the dock, in thumb reach; the copy inside the card is for wider screens */
+  body.hx-has-dock .cwdone{display:none}
+}
+
+/* same reading width as the exercise list on wide screens */
+.cwp,.cw,.cwnh,.cwnext,.gmb{max-width:780px;margin-inline:auto}
+@media(max-width:759px){
+  /* compact workout header on phones, so the current set and its controls are on the first screen */
+  html .whead .wname{font-size:24px}
+  html .whead .wstat{gap:var(--hx-2);margin:var(--hx-2) 0}
+  html .whead .wstat div{padding:8px 12px;gap:2px;border-radius:var(--hx-r-ctl)}
+  html .whead .wstat span{font-size:12px;letter-spacing:0;text-transform:none}
+  html .whead .wstat b{font-size:19px}
+  html .whead .legend{margin:0;font-size:12px}
+  .cwp{margin-top:var(--hx-2)}
+  .cw.hx-card--hero{padding:14px;gap:10px}
+  .cw .hx-stepper{padding:6px;row-gap:6px}
+  .cw .hx-stepper>input{height:44px}
+  .cwmeta{padding:8px var(--hx-3)}
+  .cw .hx-stepper__label{margin-block-end:2px}
+}
+/* effort rating of the set just done, inside the card (same buttons and handler as the set table) */
+.cwfeel{display:grid;gap:4px;padding:10px var(--hx-3);border-radius:var(--hx-r-ctl);border:1px solid var(--hx-line)}
+.cwfeel>small{color:var(--hx-mu);font-size:12px}
+.cwfeel .feel{margin:0}
+.cwfeel .feel button{min-height:var(--hx-tap)}
+/* rest timer bar (existing, pre-existing overlap): in Russian at <=419 px "Отдых 1:30 -15 +30 Пропустить" overlapped the time.
+   The time may shrink, the "Rest" word is dropped on narrow screens in Russian (the running clock says it), buttons get tighter. */
+.timer strong{min-width:0}
+@media(max-width:419px){
+  html[lang=ru] #trest{display:none}
+  html[lang=ru] .timer button{padding:0 9px}
+}
