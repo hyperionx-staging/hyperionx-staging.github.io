@@ -1,0 +1,1 @@
+MediaPipe Tasks Vision 1.5.0 (Apache-2.0), from the npm package @mediapipe/tasks-vision, and the pose_landmarker_lite model from Google. Used by the camera spotter; loaded only when the spotter is opened.

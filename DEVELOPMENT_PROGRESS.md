@@ -1,0 +1,222 @@
+# HYPERIONX — Development progress
+
+Upgrade programme: 10 controlled phases. Each phase runs on the `develop` branch, is tested,
+documented here, and stops for approval. Nothing is merged to `main` (production) without explicit approval.
+
+## Environments
+
+| | Branch | Where it runs | Deploys automatically? |
+|---|---|---|---|
+| Production | `main` | https://arsenchik-cmd.github.io/workout-log/ (GitHub Pages) | Yes, on every push to `main` |
+| Development | `develop` (and `phase-N/*` branches if needed) | Local test server only | No |
+
+A push to `main` is a production deploy. Phase work is pushed only to `develop`.
+
+## Baseline (before Phase 1)
+
+- Checkpoint: branch `checkpoint/v73-baseline` → commit `a8ef147` (production `main` at the start). A local tag `checkpoint-v73-baseline` also exists; pushing tags is refused by this environment, so checkpoints are kept as branches.
+- Service-worker cache version in production: `gym-v73`
+- User data lives in the browser (`localStorage`, keys `gym.*`) and, when signed in with Google, in Firebase.
+  Data is stored in kg regardless of the display unit. No phase may rename or drop these keys without a migration.
+
+## Phase status
+
+| Phase | Scope | Status | Checkpoint | Approved |
+|---|---|---|---|---|
+| 1 | Code audit and backup | Complete | `checkpoint/v73-baseline` | Approved 2026-12-23 |
+| 2 | Bug fixes and system stability | Complete | `checkpoint/phase2-start` (before), `checkpoint/phase2-end` (after) | Approved for continued development only, not for production release |
+| 2.1 | Final data-recovery verification | Complete | `checkpoint/phase2.1-start` = `3cbd105` (before), `checkpoint/phase2.1-end` = `aff6ef6` (after) | Approved for continued development only, not for production release |
+| 3A | Premium UI/UX design proposal (no app changes) | Complete | `checkpoint/phase3a-start` = `b4c846f` (before), `checkpoint/phase3a-end`, `checkpoint/phase3a-review` = `08df094` (after) | Design direction approved with corrections (Phase 3B message) |
+| 3B (foundations) | Design tokens, base components, mobile navigation and action dock | Complete on `develop`, waiting for approval. Active workout and other screens not started | `checkpoint/phase3b-start` = `08df094`, `-step1` = `af968b1`, `-step2` = `8a83061`, `-step3` = `fcfd989` | Pending |
+| 3B (screens), 4–10 | — | Not started | — | — |
+
+## Completed tasks
+
+- Setup: baseline checkpoint branch, `develop` branch, this file. No application code changed.
+- Phase 1: audit of architecture, features, dependencies and storage (`docs/AUDIT_PHASE1.md`).
+- Phase 1: verified backup: remote checkpoint branch = production commit; live files match by SHA-256; offline `git bundle` verified, restored and `fsck`-clean.
+- Phase 1: baseline test suite added to the repo (`tests/baseline.js`, `tests/README.md`), 11/11 passing, each test confirmed to catch a deliberate fault.
+- Phase 2 (`docs/AUDIT_PHASE2.md`, fixes in commit `6fbaad0`):
+  - B1: failed saves are detected, with a warning, backup download and retry. Finishing a workout no longer reports success or loses the workout when it could not be saved.
+  - B2: release check `tests/check-sw-version.js`. The install step bypasses the HTTP cache. Upgrade from gym-v73 verified mid-workout. VERSION is gym-v74 (develop only).
+  - B3: offline fallback to the app page only for page navigations.
+  - Rest: the exercise menu shows and changes the rest the countdown uses.
+  - Recovery: new users see "no data" instead of 100%.
+  - 10 new automated tests; 21/21 passing.
+- Phase 2.1 (`docs/AUDIT_PHASE2.md` section 8, code commit `3e41347`):
+  - The open workout can be exported while storage is full or blocked, with no backup-format change.
+  - Restoring or finishing afterwards never duplicates or overwrites.
+  - A leftover open copy is closed when history already saved it.
+  - "Try again" is exact per failed key and completes an unsaved finish.
+  - 7 new tests; 28/28 passing.
+- Phase 3A (`docs/PHASE3A_DESIGN.md`, branch `phase3-design`):
+  - Design proposal for 8 screens as mobile previews (he/en/ru, dark/light, fictional data) in a private design canvas.
+  - Comparison with the current screens, design system with measured contrast, screen-by-screen proposal, Phase 3B plan.
+  - Found: the app's fonts have no Cyrillic, so Russian uses the system font.
+  - No application code, data, storage, Firebase or algorithm changed.
+  - High-resolution export for review: 48 proposed and 48 current screens (he/en/ru × dark/light, 3×), 9 review sheets,
+    3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
+
+## Test results
+
+Phase 3B foundations, on `develop` (details: `docs/AUDIT_PHASE3B.md` section 4):
+
+| Check | Result |
+|---|---|
+| `node tests/baseline.js` | **28/28 PASS** after each of steps 1, 2 and 3 |
+| `node tests/check-sw-version.js` | OK after each step |
+| `node tests/layout.js <dir> --strict-start` (6 screens × he/en/ru × dark/light × 360/390/1280) | Before: 48 of 108 shots with problems (start button below the fold on phones; 40 px desktop tabs). After step 3: **0 problems** |
+| `node tests/components.js <dir>` | 18 pages, 0 problems |
+| `node tests/dock.js` | 16/16 PASS |
+| Pixel comparison of all screens, steps 1 and 2 | 215/216 identical; 1 anti-aliasing difference that also varies between runs |
+
+Desktop Chromium with phone-sized windows only: not proof of real iPhone or Android behaviour.
+
+Phase 3A, `node tests/baseline.js` on `phase3-design`: **28/28 PASS** at the start (`b4c846f`) and again after the
+phase's documentation changes. No application file changed in Phase 3A.
+
+Phase 2.1, `node tests/baseline.js` on `develop`: **28/28 PASS**. The 7 new tests (recoveryExportFull,
+recoveryExportBlocked, recoveryImport, clearFails, noDuplicates, retryHonest, retryOtherData) all failed on the Phase 2
+code `3cbd105`.
+
+Phase 2, `node tests/baseline.js` on `develop` after the fixes: **21/21 PASS** (original 11 + new: swVersion,
+storageFull, storageFullDuringWorkout, storageBlocked, restTimer, newUserRecovery, interrupted, offlineFallback,
+swUpgrade, oldBackup). Before the fixes, the original 11 passed and 7 of the 10 new tests failed on the confirmed bugs.
+Details: `docs/AUDIT_PHASE2.md` section 5.
+
+Phase 1 baseline suite, `node tests/baseline.js`, run on `develop` (application code identical to `a8ef147`):
+
+| Test | Result |
+|---|---|
+| boot (he/en/ru × light/dark × 360/390/1280) | PASS |
+| dataPreserved | PASS |
+| workout | PASS |
+| nutrition | PASS |
+| units | PASS |
+| backup | PASS |
+| bodyMap | PASS |
+| demo3d | PASS |
+| spotter | PASS |
+| xss | PASS |
+| staticChecks | PASS |
+
+Earlier ad-hoc checks (before Phase 1, on production code `a8ef147`):
+- Quick actions / settings / backup crawl (he, en, ru; 360–1440 px): pass
+- Navigation, back button, Escape, achievements, random workout: pass
+- Weekly summary (he, en, ru; light and dark): pass
+- Profile, search, nutrition, post-workout meal, sync markers: pass
+- Body map (recovery / week, tap, flip, he/en/ru): pass
+- 3D demo arm audit (61 exercises): no elbow reversal or upper-arm spin; 5 exercises flagged only for arms behind the torso (squat, pull-up, chin-up, overhead press, incline press), reviewed visually as correct for the movement
+
+## Current issues and limitations
+
+From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
+- B1: fixed on develop in Phase 2 (not deployed). Not tested on real iOS/Android devices.
+- S1 (Medium): Firestore security rules are not in the repo and cannot be reviewed or tested from here.
+- B2: release check added in Phase 2. It must be run before a release; there is no CI.
+- Phase 2 / 2.1 tests run in desktop Chromium only, with simulated storage failures. They do **not** prove real-device behaviour.
+- **Mandatory before any production release:** real-device checks D1–D9 on iPhone (Safari and Home Screen app) and Android (Chrome and installed app), listed in `docs/AUDIT_PHASE2.md` section 9. Status: **not done**.
+- The recovery backup holds logged sets only (not planned-but-undone sets); details in `docs/AUDIT_PHASE2.md` section 8.
+- **Before production release: partial-versus-full workout backup reconciliation.** Decide and test how a partial recovery backup of an open workout reconciles with a later full backup of the same workout.
+- Phase 3A decisions taken in Phase 3B: recovery colours are green / amber / red with neutral grey for no data, always with a word. A Cyrillic font is **not needed**: body text uses system fonts that include Cyrillic on Apple, Windows and Android (reasoning in `docs/AUDIT_PHASE3B.md` section 3).
+- Phase 3B: the new tab bar and action dock still need real-device checks (safe areas, dynamic viewport height, dock above the iPhone home indicator). The `.hx-*` components are not yet used by any screen.
+- Service worker: the Google Fonts cache is deleted on every version update, so fonts download again (minor, pre-existing).
+- T3: Git history is about 270 MB, mostly old test screenshots.
+- T4: README out of date; asset credits inconsistent between README and source files.
+
+
+- Camera Spotter is beta. It was tested only with recorded video fed as a fake camera, not on a real phone camera.
+- 3D exercise demos are procedural poses on one rigged model; there is no motion-captured animation library.
+- `docs/HYPERIONX-guide.xlsx`: internal links do not always work in the iPhone quick preview (they do in Excel and Google Sheets).
+- No automated unit tests; checks are browser-level scripts.
+
+## Version history
+
+| Version | Date | Summary |
+|---|---|---|
+| gym-v77 | 2026-12-23 | Phase 3B step 3 on `develop` only: restyled bottom tab bar, 44 px desktop tabs, Home action dock |
+| gym-v76 | 2026-12-23 | Phase 3B step 2 on `develop` only: `.hx-*` base components (unused by screens yet) |
+| gym-v75 | 2026-12-23 | Phase 3B step 1 on `develop` only: `--hx-*` design tokens (no visual change) |
+| gym-v74 | 2026-12-23 | Phase 2 on `develop` only, not deployed: save-failure warning, safe finish, rest menu, new-user readiness, offline fallback |
+| gym-v73 | 2026-12-23 | Body map: large figure, front/back flip, tap a muscle (production baseline) |
+| gym-v72 | 2026-12-23 | One post-workout meal card per day |
+| gym-v71 | 2026-12-23 | 3D demo arm fixes |
+| gym-v70 | 2026-12-23 | Body-weight button |
+
+## Rollback instructions
+
+Production (`main`) back to the baseline, keeping history:
+```
+git checkout main
+git revert --no-edit checkpoint/v73-baseline..HEAD   # one revert commit per change since the baseline
+git push origin main                                # GitHub Pages redeploys in ~1–2 minutes
+```
+Then bump `VERSION` in `sw.js` so installed apps drop the cached files.
+
+Discard Phase 3B steps (on `develop`; use the checkpoint before the step to undo):
+```
+git checkout develop
+git reset --hard checkpoint/phase3b-step2   # undo step 3; -step1 undoes step 2; checkpoint/phase3b-start undoes all of Phase 3B
+git push --force-with-lease origin develop
+```
+
+Discard Phase 3A (documentation only):
+```
+git checkout phase3-design
+git reset --hard checkpoint/phase3a-start
+git push --force-with-lease origin phase3-design
+```
+
+Discard only Phase 2.1:
+```
+git checkout develop
+git reset --hard checkpoint/phase2.1-start
+git push --force-with-lease origin develop
+```
+
+Discard unapproved Phase 2 work (back to the approved Phase 1 state):
+```
+git checkout develop
+git reset --hard checkpoint/phase2-start
+git push --force-with-lease origin develop
+```
+
+Discard all development work back to production:
+```
+git checkout develop
+git reset --hard checkpoint/v73-baseline   # or the phase checkpoint branch
+git push --force-with-lease origin develop
+```
+User data is not touched by a code rollback (it lives in the browser and Firebase).
+
+## Modified files log
+
+| Phase | File | Change |
+|---|---|---|
+| Setup | DEVELOPMENT_PROGRESS.md | Created |
+| 1 | DEVELOPMENT_PROGRESS.md | Phase 1 status, tests, issues |
+| 1 | docs/AUDIT_PHASE1.md | Created (audit report) |
+| 1 | tests/baseline.js | Created (baseline suite) |
+| 1 | tests/README.md | Created |
+| 1 | Application files | None changed |
+| 2 | js/app.js | Save-failure tracking and warning, safe finish, rest menu, no-data readiness |
+| 2 | js/i18n.js, js/i18n-ru.js | 13 new text keys per language |
+| 2 | css/app.css | Warning bar style |
+| 2 | sw.js | gym-v74, install bypasses HTTP cache, navigation-only fallback |
+| 2 | tests/baseline.js | 10 new tests |
+| 2 | tests/check-sw-version.js | Created (release check) |
+| 2 | tests/README.md, docs/AUDIT_PHASE2.md | Documentation |
+| 2.1 | js/app.js | Per-key failed-write tracking, exact retry, recovery export of the open workout, leftover cleanup |
+| 2.1 | tests/baseline.js | 7 new tests, per-key failure simulator |
+| 2.1 | docs/AUDIT_PHASE2.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Results, limitations, real-device checklist |
+| 3A | docs/PHASE3A_DESIGN.md | Created (design system, screen proposals, 3B plan, blockers) |
+| 3A | DEVELOPMENT_PROGRESS.md | Phase 2/2.1 approval status, Phase 3A row, tests, issues, rollback |
+| 3A | Application files | None changed |
+| 3A | docs/PHASE3A_DESIGN.md, DEVELOPMENT_PROGRESS.md | Export section; tab-bar correction; decisions updated |
+| 3B | css/app.css | Steps 1–3: `--hx-*` tokens, `.hx-*` components, tab bar and dock styles (appended; no existing rule edited) |
+| 3B | index.html | `#dock` element after `<main>` |
+| 3B | js/app.js | `dockSync()` / `dockH()` and one call in `render()` |
+| 3B | sw.js | gym-v75, gym-v76, gym-v77 |
+| 3B | tests/baseline.js | `swUpgrade` reads the version from `sw.js` |
+| 3B | tests/layout.js, tests/components.html, tests/components.js, tests/dock.js | Created (layout matrix, component gallery and check, dock check) |
+| 3B | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Documentation |

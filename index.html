@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYPERIONX</title>
+<meta name="claude:search" content="A Hebrew, English or Russian gym workout tracker with a nutrition log: a food table with calories and macros, daily targets for cutting, maintenance or muscle gain that rise on training days, a suggested menu and a post-workout meal. Exercise search that understands descriptions and typos, a built-in coach that builds weekly programs, deload weeks, a rest timer, 1RM calculator, achievements and a recovery map. HYPERIONX: cloud sync, light/dark switch, before/after photos, stretching and cardio on obsidian glass.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=JSON.parse(localStorage.getItem("gym.theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F4F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0A0C" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HYPERIONX">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<div id="hx-staging" dir="ltr" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 2px);left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;font:700 10px/1.4 system-ui,sans-serif;letter-spacing:.04em;padding:1px 8px;border-radius:6px;background:#FFB020;color:#0A0A0C">STAGING · gym-v77 · cb220d2</div>
+
+<header>
+  <div class="top">
+    <span class="mark" aria-hidden="true"><img src="icons/mark.png" alt=""></span>
+    <div class="brand"><h1 id="h1">HYPERION<em>X</em></h1><span class="tagl" aria-hidden="true">WORKOUT &amp; PERFORMANCE</span></div>
+    <nav role="tablist" class="tabs">
+      <button role="tab" id="t-now" data-act="tab" data-t="now">אימון</button>
+      <button role="tab" id="t-pg" data-act="tab" data-t="pg">תוכנית</button>
+      <button role="tab" id="t-lib" data-act="tab" data-t="lib">תרגילים</button>
+      <button role="tab" id="t-me" data-act="tab" data-t="me">פרופיל</button>
+      <button role="tab" id="t-stats" data-act="tab" data-t="stats">סטטיסטיקה</button>
+    </nav>
+    <button class="hbtn" id="hmenu" data-act="nav" aria-haspopup="dialog" aria-expanded="false" aria-controls="nav" aria-label="תפריט"><i class="hmi" aria-hidden="true"></i></button>
+    <button class="hbtn ic" id="hset" data-act="settings">הגדרות</button>
+  </div>
+</header>
+<div class="install" id="install" hidden><span id="installm"></span><button class="pri sm" id="installgo">התקן</button><button class="x" id="installx" aria-label="סגור">✕</button></div>
+<main id="view"><p class="sub">טוען…</p></main>
+<div class="hx-dock" id="dock" hidden></div>
+
+<div class="nav" id="nav" hidden></div>
+<div class="sheet" id="m" role="dialog" aria-modal="true"><div class="panel" id="mp" tabindex="-1"></div></div>
+
+<div class="timer" id="timer" aria-live="polite">
+  <div class="tb"><i id="tfill"></i></div>
+  <div class="row"><button class="texp" id="texp" data-act="tBig" aria-label="הצג טיימר במסך מלא"></button><span id="trest">מנוחה</span><strong id="tnum" dir="ltr">1:30</strong>
+    <button data-act="tMinus" dir="ltr">-15</button><button data-act="tPlus" dir="ltr">+30</button><button id="tskip" data-act="tSkip">דלג</button></div>
+</div>
+<div class="gym" id="gym" role="dialog" aria-modal="true" aria-label="Gym mode" hidden></div>
+<div class="tbig" id="tbig" role="dialog" aria-modal="true" aria-label="טיימר מנוחה" hidden>
+  <button class="tcol" id="tcol" data-act="tBig">הקטן</button>
+  <div class="tring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" class="ttrack"/><circle cx="100" cy="100" r="88" class="tprog" id="tprog" style="stroke-dasharray:552.9"/></svg>
+    <div class="tcenter"><span id="tbl">מנוחה</span><strong id="tbnum" dir="ltr" aria-live="off">1:30</strong></div></div>
+  <p class="tnext" id="tnext"></p>
+  <div class="tfeel" id="tfeel"></div>
+  <div class="tctl"><button data-act="tMinus" dir="ltr">-15</button><button class="go" id="tbskip" data-act="tSkip">דלג</button><button data-act="tPlus" dir="ltr">+30</button></div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastm"></span><button id="toastu" data-act="undo">בטל</button></div>
+
+<script src="js/data.js"></script>
+<script src="js/body.js"></script>
+<script src="js/food.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-ru.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/anim3d.js"></script>
+<script src="js/fb-config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>
