@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// HYPERIONX: PROPOSED Cloud Storage rules (Phase 4B.1). NOT deployed by this repository.
+// The app does not use Cloud Storage (photos are stored in Firestore), so nothing is allowed.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

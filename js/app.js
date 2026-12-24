@@ -1701,6 +1701,11 @@ async function syPull(){const q={structuredQuery:{from:[{collectionId:'d'}],orde
     for(const r of L){const local=m.get(r.id),lh=local?hsh(JSON.stringify(local)):null;
       if(r.x){if(local&&snap[r.id]===lh){m.delete(r.id);ch=true}if(!local||snap[r.id]===lh)delete snap[r.id];continue}
       const rh=hsh(r.j);if(lh===rh){snap[r.id]=rh;continue}
+      /* workouts (Phase 4B.1): the copy with every completed set of the other wins, whichever device or client wrote it */
+      if(key==='gym.hist'&&local){let rw;try{rw=JSON.parse(r.j)}catch{continue}const v=syWk(local,rw);
+        if(v==='remote'){m.set(r.id,rw);snap[r.id]=rh;ch=true;n++;continue}
+        if(v==='local'){snap[r.id]=rh;syDirty.add(key);continue}/* fuller here: keep it and upload it again */
+        if(v==='conflict'){snap[r.id]=lh;continue}/* neither contains the other: keep this device's copy, leave the cloud's */}
       if(local&&snap[r.id]!==lh&&syDirty.has(key))continue;/* edited here and not pushed yet: ours wins, push follows */
       try{m.set(r.id,JSON.parse(r.j));snap[r.id]=rh;ch=true;n++}catch{}}
     if(ch)_lsSet(key,[...m.values()])}
@@ -1709,6 +1714,8 @@ async function syPull(){const q={structuredQuery:{from:[{collectionId:'d'}],orde
     if(r.x)localStorage.removeItem(k);else localStorage.setItem(k,o.v);sy.snap[k]={v:h};sy.kvU[k]=r.u;n++}
   }finally{syApplying=false}
   sy.last=maxS;sySave();if(n)syReload();return n}
+/* which copy of one workout to keep: 'remote', 'local', 'same' (same completed sets) or 'conflict' */
+function syWk(a,b){const l=cleanW(a),r=cleanW(b),rl=bkCovers(l,r),lr=bkCovers(r,l);return rl&&lr?'same':rl?'remote':lr?'local':'conflict'}
 function syReload(){hist=byStart(ls.get('gym.hist',[])||[]);routines=byMade(ls.get('gym.routines',[])||[]);bw=byT(ls.get('gym.bw',[])||[]);
   ms=(ls.get('gym.meas',[])||[]).filter(x=>x&&x.id&&x.v).sort((a,b)=>b.t-a.t);cardio=(ls.get('gym.cardio',[])||[]).filter(x=>x&&x.id&&CDK[x.k]).sort((a,b)=>b.t-a.t);
   stLog=(ls.get('gym.stretch',[])||[]).filter(x=>x&&x.id&&STR[x.r]).sort((a,b)=>b.t-a.t);phs=(ls.get('gym.photos',[])||[]).filter(x=>x&&x.id&&PH_ANG.includes(x.a)).sort((a,b)=>b.t-a.t);
@@ -1726,12 +1733,17 @@ async function syPhotos(){let n=0;for(const p of phs){if(sy.phUp[p.id])continue;
   const gone=Object.keys(sy.phUp).filter(id=>!phs.some(p=>p.id===id));if(gone.length){await syCommit(gone.map(id=>({delete:syDoc('p',id)})));gone.forEach(id=>delete sy.phUp[id]);sySave()}return n}
 async function syGetPhoto(id,q){if(!sy.uid||!syUser)return null;try{const d=await syFetch(`/users/${sy.uid}/p/${encodeURIComponent(id)}?mask.fieldPaths=${q==='t'?'th':'full'}`,null,'GET');const s=d?.fields?.[q==='t'?'th':'full']?.stringValue;if(!s)return null;
   const b=u2b(s),old=await PDB.get(id).catch(()=>null)||{id};old[q==='t'?'th':'full']=b;await PDB.put(old).catch(()=>{});sy.phUp[id]=1;sySave();return b}catch{return null}}
-async function syRun(initial){if(!sy.uid||!syUser||syBusy)return;syBusy=true;syErr='';syPaint();
-  try{if(initial){const keys=[...Object.keys(SY_ARR),...SY_KV];await syPull();await syPush(keys);syDirty.clear()}
-    else{const keys=[...syDirty];syDirty.clear();await syPush(keys);await syPull()}
-    await syPhotos();sy.at=Date.now();sySave();if(initial&&phs.length&&!mOpen)render()}
-  catch(e){syErr=navigator.onLine===false?'off':String(e.message||e);console.warn('sync',e)}
-  finally{syBusy=false;syPaint();if(syDirty.size){clearTimeout(syT);syT=setTimeout(syRun,1500)}}}
+let syFails=0;
+async function syRun(initial){if(!sy.uid||!syUser||syBusy)return;syBusy=true;syErr='';syPaint();let keys=[];
+  try{if(initial){keys=[...Object.keys(SY_ARR),...SY_KV];await syPull();await syPush(keys);syDirty.clear()}
+    else{/* workouts are uploaded only after the download, so a partial copy here never replaces a fuller one in the cloud */
+      keys=[...syDirty];const h=keys.includes('gym.hist');syDirty.clear();if(h)syDirty.add('gym.hist');
+      await syPush(keys.filter(k=>k!=='gym.hist'));await syPull();if(h){syDirty.delete('gym.hist');await syPush(['gym.hist'])}}
+    await syPhotos();sy.at=Date.now();sySave();syFails=0;if(initial&&phs.length&&!mOpen)render()}
+  catch(e){syErr=navigator.onLine===false?'off':String(e.message||e);console.warn('sync',e);
+    /* Phase 4B.1: what was not uploaded stays pending and is retried, with a growing pause (15 s doubling to 5 min) */
+    if(!initial)keys.forEach(k=>syDirty.add(k));syFails++}
+  finally{syBusy=false;syPaint();if(syDirty.size||(initial&&syErr)){clearTimeout(syT);syT=setTimeout(()=>syRun(initial&&!!syErr),syErr?Math.min(3e5,15e3*2**(syFails-1)):1500)}}}
 addEventListener('online',()=>sy.uid&&syRun());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sy.uid&&Date.now()-sy.at>15e3)syRun()});
 /* UI */

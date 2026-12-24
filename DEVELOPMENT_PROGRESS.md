@@ -37,8 +37,9 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B step 6 | Exercise library and recovery map | Approved for development (QA of gym-v86); search separator issue recorded for step 8 | `checkpoint/phase3b-step6-start` = `07cdab3`; `checkpoint/phase3b-step6a` = `28d94ce` (Exercises); `checkpoint/phase3b-step6b` = `c2c1c98` (Recovery map); `checkpoint/phase3b-step6` = `5dd3cad` | Approved 2026-12-24 |
 | 3B step 7 | Stats, Profile, Coach | Conditionally approved for development (QA of gym-v87); QA items fixed in step 8 | `checkpoint/phase3b-step7-start` = `5dd3cad`; `checkpoint/phase3b-step7` = `ee996a7` | Conditional 2026-12-24 |
 | 3B step 8 | QA fixes (records, coach sets, search), unused CSS, final polish and accessibility | Approved for development (QA of gym-v89); production release not approved | `checkpoint/phase3b-step8-start` = `926470b`; `checkpoint/phase3b-step8` = `793a060`; `checkpoint/phase3b-step8b` = `e707242` | Approved 2026-12-24 |
-| 4A | Data integrity and backup safety: checked import, size limits, partial/full reconciliation, idempotent repeats, safe conflicts | Complete on `develop` (gym-v90), staging updated, waiting for QA (`docs/PHASE4A_DATA_INTEGRITY.md`) | `checkpoint/phase4a-start` = `e707242` | Pending |
-| 4B–10 | — | Not started | — | — |
+| 4A | Data integrity and backup safety: checked import, size limits, partial/full reconciliation, idempotent repeats, safe conflicts | Approved for development (QA of gym-v90) | `checkpoint/phase4a-start` = `e707242`; `checkpoint/phase4a` = `c0e572c` | Approved 2026-12-24 |
+| 4B.1 | Firebase security and cloud sync integrity: proposed least-privilege rules tested on the emulator; workout-safe sync merge; retry of failed uploads | Complete on `develop` (gym-v91), staging updated (Firebase off there), waiting for QA (`docs/PHASE4B1_FIREBASE_SECURITY.md`). Production rules not provided yet | `checkpoint/phase4b1-start` = `c0e572c` | Pending |
+| 4B.2–10 | — | Not started | — | — |
 
 ## Completed tasks
 
@@ -167,6 +168,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v91 | 2026-12-24 | Cloud sync never replaces a workout with a less complete copy (sign-in, stale copies, offline finish), keeps differing copies, and retries failed uploads (15 s to 5 min); proposed Firestore and Storage rules added (not deployed) (`develop` and staging only) |
 | gym-v90 | 2026-12-24 | Backup restore checks the whole file first (size, format, every workout) and changes nothing if it fails; a fuller copy of a workout completes a partial one; repeats and conflicts never duplicate or overwrite with older data (`develop` and staging only) |
 | gym-v89 | 2026-12-24 | One accent: remaining purple coach surfaces (Home card, Program builder card, program interview, post-workout note) use the neutral surfaces (`develop` and staging only) |
 | gym-v88 | 2026-12-24 | Stats records follow the weekly summary; coach weekly sets match Stats for new users; search labels and "pull" match fixed; 5.4 KB unused CSS removed; larger search tap targets (`develop` and staging only) |
@@ -312,3 +314,8 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 4A | sw.js | gym-v90 |
 | 4A | tests/baseline.js, tests/README.md | `bkPartialFull`, `bkRepeatImport`, `bkInvalidFiles`, `bkConflicts`, `bkOversize`, `bkSafeRestore` |
 | 4A | docs/PHASE4A_DATA_INTEGRITY.md, docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Phase 4A audit and report; blockers 3 and 7 marked fixed on `develop` |
+| 4B.1 | js/app.js | `syWk`; workout merge in `syPull`; `syRun` uploads workouts after the download, keeps failed uploads pending, retries with backoff |
+| 4B.1 | firestore.rules, storage.rules | New, proposed, not deployed |
+| 4B.1 | sw.js | gym-v91 |
+| 4B.1 | tests/fs-emu.js, tests/firestore-rules.js, tests/sync.js, tests/README.md | Emulator harness, 45 rule checks, 9 sync tests |
+| 4B.1 | docs/PHASE4B1_FIREBASE_SECURITY.md, docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Audit, findings F1–F10, blockers 4, 10, 12 |

@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// HYPERIONX: PROPOSED Firestore security rules (Phase 4B.1). NOT deployed by this repository.
+// Deploying needs the project owner's approval (see docs/PHASE4B1_FIREBASE_SECURITY.md).
+//
+// Data the app writes (js/app.js, cloud sync over the Firestore REST API):
+//   users/{uid}/d/{kind~id}  one document per record: k (kind), j (record JSON), x (deleted),
+//                            u (client time, ms), s (server time, set by the request)
+//   users/{uid}/p/{photoId}  progress photo images: th (thumbnail), full (image), base64 JPEG
+// Everything else is denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // One synced record. The document id is "<kind>~<record id>" for lists, "kv~<key>" for single values.
+    function validRecord(docId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['k', 'j', 'x', 'u', 's'])
+        && d.keys().hasAll(['k', 'j', 'x', 'u', 's'])
+        && d.k is string
+        && d.k in ['w', 'r', 'b', 'm', 'c', 's', 'p', 'kv']
+        && docId.matches('^' + d.k + '~.+$')
+        && (d.k != 'kv' || docId.matches('^kv~gym[.](settings|program|lang|cur|profile|food|myfood)$'))
+        && d.j is string
+        && d.x is bool
+        && (d.x == false || d.k == 'kv' || d.j == '')   // list tombstones are empty; single-value tombstones carry {key, v:''}
+        && d.u is int
+        && d.s == request.time;
+    }
+
+    function validPhoto() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['th', 'full'])
+        && d.keys().hasAll(['th', 'full'])
+        && d.th is string && d.th.size() <= 300000
+        && d.full is string && d.full.size() <= 1048576;   // Firestore's own document limit; the app shrinks larger images
+    }
+
+    match /users/{uid} {
+      // Synced records: the owner reads (get and the incremental query) and writes; deletion is a
+      // tombstone (x = true), so documents are never deleted by the app.
+      match /d/{docId} {
+        allow get, list: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validRecord(docId);
+        allow delete: if false;
+      }
+      // Photo images: the app reads one by id, writes new ones and deletes removed ones.
+      match /p/{photoId} {
+        allow get: if isOwner(uid);
+        allow list: if false;
+        allow create, update: if isOwner(uid) && validPhoto();
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}
