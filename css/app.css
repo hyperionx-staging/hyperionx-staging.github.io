@@ -2536,3 +2536,101 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
 .mapcard .rgroups b{font-size:15px}
 .mapcard .rgroups .rst{justify-self:end;font-size:13px;font-weight:600;color:var(--hx-ink)}
 .mapcard .rgroups .rst bdi{font-variant-numeric:tabular-nums}
+/* ==========================================================================
+   Phase 3B · step 7 · Stats: page tabs as one scrolling row, period switch, progress card, totals, recent records
+   ========================================================================== */
+.stnav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px calc(-1*var(--gut)) 0;padding:2px var(--gut) 6px;scroll-padding-inline:var(--gut)}
+.stnav::-webkit-scrollbar{display:none}
+.stnav button{flex:none;min-height:44px;padding:0 16px;border-radius:var(--hx-r-chip);background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line);color:var(--hx-ink);font:600 15px/1 var(--hx-font);text-transform:none;letter-spacing:0}
+.stnav button[aria-selected=true]{background:var(--hx-acc);box-shadow:none;color:var(--hx-on-acc)}
+.stper{margin-top:16px}
+.stprog{margin-top:12px;display:grid;gap:6px}
+.stlifts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.stlifts button{min-height:40px;padding:0 14px;border-radius:var(--hx-r-chip);background:var(--hx-s2);box-shadow:none;color:var(--hx-ink);font-size:14px;font-weight:600}
+.stlifts button[aria-pressed=true]{background:var(--hx-ink);color:var(--hx-bg)}
+.stk{margin:4px 0 0;font-size:13px;color:var(--hx-mu)}
+.stv{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.stv b{font:800 44px/1 var(--hx-font-num);letter-spacing:-.02em;color:var(--hx-ink)}
+.stv small{font-size:20px;font-weight:700;color:var(--hx-ink)}
+.stv em{font-style:normal;font-weight:700;font-size:15px;color:var(--hx-acc-ink)}
+.stv em.dn{color:var(--hx-mu)}
+.stch{margin-top:8px}
+.stch svg{display:block;width:100%;height:132px;overflow:visible}
+.stch .ln{fill:none;stroke:var(--hx-acc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.stch .ar{fill:color-mix(in srgb,var(--hx-acc) 18%,transparent);stroke:none}
+.stch circle{fill:var(--hx-acc)}
+.stax{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--hx-mu)}
+.sttot{margin-top:12px}
+.sttot .hxnum b{font-size:24px;overflow-wrap:anywhere}
+.strec{list-style:none;margin:0;padding:0;display:grid}
+.strec li{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--hx-line)}
+.strec li:last-child{border-bottom:0}
+.stcup{flex:none;width:20px;height:20px;background:var(--hx-acc-ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8'/%3E%3C/svg%3E") center/contain no-repeat}
+.strec span{flex:1;min-width:0;display:grid;gap:2px}
+.strec span b{font-size:15.5px;color:var(--hx-ink)}
+.strec span small,.strec em small{font-size:12.5px;color:var(--hx-mu)}
+.strec em{font-style:normal;display:grid;justify-items:end;gap:2px;font-weight:700;font-size:15px;color:var(--hx-ink);white-space:nowrap}
+/* ==========================================================================
+   Phase 3B · step 7 · Profile: body-weight and nutrition tiles, one settings list, sync and backup status
+   ========================================================================== */
+.metiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.metile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:132px;padding:14px;text-align:start;color:var(--hx-ink);font:inherit;cursor:pointer}
+.metile small{font-size:13px;color:var(--hx-mu)}
+.metile b{font:800 28px/1.05 var(--hx-font-num);letter-spacing:-.01em}
+.metile b i{font-style:normal;font-size:16px;font-weight:700}
+.metile em{font-style:normal;font-size:12.5px;line-height:1.3;color:var(--hx-mu)}
+.mesp{width:100%;height:26px;margin-top:auto;overflow:visible}
+.mesp path{fill:none;stroke:var(--hx-acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mebar{display:block;width:100%;height:6px;border-radius:3px;background:var(--hx-s2);overflow:hidden;margin:4px 0 2px}
+.mebar i{display:block;height:100%;background:var(--hx-acc);border-radius:inherit}
+.meset{padding:0;margin-top:10px;overflow:hidden}
+.mesr{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:56px;padding:8px 16px;border-bottom:1px solid var(--hx-line);width:100%;color:var(--hx-ink);background:none;box-shadow:none;border-radius:0;text-align:start;font:inherit}
+.mesr:last-child{border-bottom:0}
+.mesl{flex:1 1 auto;min-width:6em;font-size:15.5px;font-weight:600;color:var(--hx-ink)}
+.mesl label{font:inherit;color:inherit;margin:0;text-transform:none;letter-spacing:0}
+.mesr small{font-size:13px;color:var(--hx-mu)}
+.mesb{cursor:pointer}
+.mesb small{flex:0 1 auto;text-align:end}
+.mesg{margin:0;flex:0 1 auto}
+.mesg button{min-height:40px;padding:0 12px;font-size:14px}
+.mesr select{width:auto;min-width:96px;min-height:44px;margin:0}
+.mesync{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px;padding:14px 16px}
+.mesync .sycl{flex:none}
+.mesync>span{flex:1 1 12em;display:grid;gap:2px;min-width:0}
+.mesync>span b{font-size:15px;color:var(--hx-ink)}
+.mesync>span small{font-size:13px;color:var(--hx-mu)}
+.mesyb{display:flex;gap:8px;flex-wrap:wrap}
+.mesync .sycl{width:40px;height:40px;border-radius:12px;background:var(--hx-s2);box-shadow:none}
+.mesync .sycl::after{inset:9px;background:var(--hx-ink)}
+.mesync.on .sycl::after{background:var(--ok)}
+.mesb{flex-wrap:nowrap}
+.mesb .mesl{flex:none;min-width:0}
+.mesb small{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ==========================================================================
+   Phase 3B · step 7 · Coach sheet: neutral surfaces, one accent; today's call with its facts; insight cards; questions
+   (scoped to .cosh so the Home coach card and the post-workout note keep their approved look)
+   ========================================================================== */
+.cosh .cobrief{display:block;margin:8px 0 6px;padding:16px;border-radius:var(--hx-r-card);background:var(--hx-s1);box-shadow:inset 0 0 0 2px var(--hx-acc)}
+.cosh .cocall{display:block;font-size:13px;font-weight:700;color:var(--hx-acc-ink)}
+.cosh .cobrief h3{margin:4px 0 6px;font:800 22px/1.2 var(--hx-font);color:var(--hx-ink);text-transform:none;letter-spacing:0}
+.cosh .cobrief p{margin:0;font-size:14.5px;line-height:1.5;color:var(--hx-mu)}
+.cowhy{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.cowhy li{position:relative;padding-inline-start:24px;font-size:14px;line-height:1.4;color:var(--hx-ink)}
+.cowhy li::before{content:"";position:absolute;inset-inline-start:3px;top:3px;width:10px;height:6px;border:solid var(--hx-acc-ink);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.cosh .coact{margin-top:14px}
+.cosh .coact .pri{background:var(--hx-acc);color:var(--hx-on-acc);box-shadow:none}
+.cosh .cwcta{background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line);border-radius:var(--hx-r-card)}
+.cosh .cwic{background:var(--hx-s2);box-shadow:none}
+.cosh .cwic svg{stroke:var(--hx-acc-ink)}
+.cosh .coh3{font:700 13px/1.3 var(--hx-font);letter-spacing:.06em;text-transform:uppercase;color:var(--hx-mu)}
+.cosh .coplan,.cosh .coins li,.cosh .cofaq details{background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line);border-radius:var(--hx-r-card)}
+.cosh .coplan em,.cosh .coplan em.k-up,.cosh .coplan em.k-easy,.cosh .coplan em.k-reps,.cosh .coplan em.k-hold,.cosh .coplan em.k-deload,.cosh .coplan em.k-new{color:var(--hx-ink);background:var(--hx-s2)}
+.cosh .coplan em.k-up,.cosh .coplan em.k-reps{color:var(--hx-acc-ink)}
+.cosh .coins li{padding:14px}
+.cosh .coic{background:var(--hx-s2);box-shadow:none}
+.cosh .coic svg{stroke:var(--hx-acc-ink)}
+.cosh .coins li.warn .coic svg{stroke:var(--warn)}
+.cosh .coins b{color:var(--hx-ink)}
+.cosh .coins p{color:var(--hx-mu)}
+.cosh .cofaq summary{min-height:48px;color:var(--hx-ink)}
+.cosh .cofaq p{color:var(--hx-mu)}

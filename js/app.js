@@ -515,15 +515,38 @@ function heatCal(){
 }
 /* stats is split into pages: one topic at a time, tabs at the top */
 const SUBS=['sum','ach','str','cd','st','body'];let stSub=SUBS.includes(ls.get('gym.stsub','sum'))?ls.get('gym.stsub','sum'):'sum';
+/* Phase 3B step 7: Stats overview "Progress" card. A period switch (4 weeks, 12 weeks, 1 year; view state only), one large
+   estimated-max trend for the lift chosen from the three most logged in the period, three totals for the period and its
+   records. A record is a set in the period that beats every earlier set of that exercise (with earlier history, the same as the weekly report). */
+let stPer=84,stLift='';
+function prsWin(from,to){const best={},rec={};
+  for(const w of hist.slice().sort((a,b)=>a.start-b.start)){if(w.start>=to)break;const inW=w.start>=from;
+    for(const e of w.ex)for(const s of doneSets(e)){const rm=e1rm(+s.w||0,+s.r);if(!rm)continue;const b=best[e.name]||0;
+      if(inW&&b&&rm>b+.01&&rm>(rec[e.name]?.rm||0))rec[e.name]={n:e.name,rm,d:rm-b,s,t:w.start};if(rm>b)best[e.name]=rm}}
+  return Object.values(rec).sort((a,b)=>b.t-a.t)}
+function stProgress(){const now=Date.now(),from=now-stPer*DAY,W=hist.filter(w=>w.start>=from);
+  const uses={};W.forEach(w=>w.ex.forEach(e=>{if(doneSets(e).some(x=>+x.r>0&&+x.w>0))uses[e.name]=(uses[e.name]||0)+1}));
+  const lifts=Object.keys(uses).sort((a,b)=>uses[b]-uses[a]).slice(0,3);if(!lifts.includes(stLift))stLift=lifts[0]||'';
+  const P=stLift?series(stLift).filter(p=>p.t>=from):[],last=P.at(-1),ch=P.length>1?last.rm-P[0].rm:0,prs=prsWin(from,now+1),v=W.reduce((a,w)=>a+vol(w),0);
+  const per=`<div class="seg stper" role="group" aria-label="${T.stPerL}">${[28,84,365].map(d=>`<button id="sp-${d}" data-act="stPer" data-v="${d}" aria-pressed="${stPer===d}">${T.stPer[d]}</button>`).join('')}</div>`;
+  let chart='';if(P.length>1){const x0=from,x1=now,ys=P.map(p=>p.rm),lo=Math.min(...ys),hi=Math.max(...ys),pad=(hi-lo)*.15||1,X=t=>((t-x0)/(x1-x0)*300).toFixed(1),Y=v=>(110-(v-lo+pad)/(hi-lo+2*pad)*100).toFixed(1);
+    const pts=P.map(p=>`${X(p.t)},${Y(p.rm)}`),line='M'+pts.join(' L');
+    chart=`<div class="stch" dir="ltr"><svg viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="${esc(T.stChartA(nm(stLift),nW(P[0].rm),nW(last.rm)))}"><path class="ar" d="${line} L${X(P.at(-1).t)},120 L${X(P[0].t)},120 Z"/><path class="ln" d="${line}" vector-effect="non-scaling-stroke"/><circle cx="${X(last.t)}" cy="${Y(last.rm)}" r="3.5"/></svg><div class="stax"><span>${T.stAgo[stPer]}</span><span>${T.todayW}</span></div></div>`}
+  return `${per}<section class="hx-card stprog" aria-labelledby="stph"><h3 id="stph" class="vh">${T.stProgH}</h3>
+   ${lifts.length?`<div class="stlifts" role="group" aria-label="${T.stLiftL}">${lifts.map((n,i)=>`<button id="sl-${i}" data-act="stLift" data-n="${esc(n)}" aria-pressed="${n===stLift}">${esc(nm(n))}</button>`).join('')}</div>
+   <p class="stk">${T.rmL}</p><p class="stv"><b><bdi>${last?nW(last.rm):'–'}</bdi></b> <small>${T.kg}</small>${P.length>1?` <em class="${ch>=0?'up':'dn'}"><bdi dir="ltr">${ch>0?'+':''}${nW(ch)}</bdi> ${T.kg}</em>`:''}</p>
+   ${chart||`<p class="sub">${T.needMore}</p>`}`:`<p class="sub">${T.stNoLift}</p>`}</section>
+  <div class="hxnums sttot">${[[W.length,T.stW],[volF(v),T.stVol],[prs.length,T.stRec]].map(([a,b])=>`<div class="hxnum"><b><bdi>${a}</bdi></b><span>${b}</span></div>`).join('')}</div>
+  <h3>${T.stRecH}</h3>${prs.length?`<ul class="strec">${prs.slice(0,5).map(p=>`<li><i class="stcup" aria-hidden="true"></i><span><b>${esc(nm(p.n))}</b><small>${T.rmL} · ${esc(fmtS(p.t))}</small></span><em><b><bdi dir="ltr">${nW(p.rm)}</bdi> ${T.kg}</b><small><bdi dir="ltr">${esc(wS(p.s.w))}×${esc(p.s.r)}</bdi></small></em></li>`).join('')}</ul>`:`<p class="sub">${T.stRecNone}</p>`}`}
 function viewStats(){
   chartPts=[];const now=Date.now(),has=hist.length>0;
-  const nav=`<nav class="jmp sub" role="tablist" aria-label="${T.stats}">${SUBS.map(k=>`<button role="tab" data-act="stSub" data-v="${k}" aria-selected="${stSub===k}">${T.sub[k]}</button>`).join('')}</nav>`;
+  const nav=`<nav class="jmp sub stnav" role="tablist" aria-label="${T.stats}">${SUBS.map(k=>`<button role="tab" data-act="stSub" data-v="${k}" aria-selected="${stSub===k}">${T.sub[k]}</button>`).join('')}</nav>`;
   let body='';
   if(stSub==='sum'){
     if(!has)body=`<p class="sub es es-s">${T.statsEmpty}</p>`;
     else{const load7=muscleLoad(hist.filter(w=>w.start>now-7*DAY)),keys=Object.keys(MN).filter(k=>load7[k]>0).sort((a,b)=>load7[b]-load7[a]),rest=Object.keys(MN).filter(k=>!(load7[k]>0)),maxL=Math.max(1,...keys.map(k=>load7[k]));
-      body=`${wkCard()}
-  <div class="kpis">${kpi(hist.length,T.kTotal)}${kpi(hist.filter(w=>w.start>now-30*DAY).length,T.k30)}${kpi(streak(),T.kStreak)}</div>
+      body=`${stProgress()}${wkCard()}
+  <h3>${T.stAll}</h3><div class="kpis">${kpi(hist.length,T.kTotal)}${kpi(hist.filter(w=>w.start>now-30*DAY).length,T.k30)}${kpi(streak(),T.kStreak)}</div>
   <h3>${T.consistency}</h3>${heatCal()}
   <h3>${T.muscles7}</h3>
   <div class="mgrid">${heatFig(load7,'big')}<div class="bars">${keys.map(k=>`<div class="br"><span>${esc(mn(k))}</span><span class="trk"><i style="width:${load7[k]/maxL*100}%"></i></span><em>${num(load7[k])}</em></div>`).join('')||`<p class="sub">${T.none}</p>`}${rest.length?`<p class="note">${T.untrained}: ${rest.map(k=>esc(mn(k))).join(' · ')}</p>`:''}</div></div>
@@ -1724,7 +1747,7 @@ function syCard(){if(!syOK())return'';
     <div class="row"><button type="button" class="pri" data-act="syIn">${T.syIn}</button><button type="button" class="ghost" data-act="syUp">${T.syUp}</button></div><button type="button" class="linkb" data-act="syReset">${T.syReset}</button></form></details>
    <p class="note err" id="symsg" role="status"></p></div>`}
 const syStatus=()=>syBusy?T.syBusy:syErr?(syErr==='off'?T.syOff:T.syFail):sy.at?T.syDone(syAgo(sy.at)):T.syBusy;
-function syPaint(){const s=$('syst');if(s)s.textContent=syStatus();const b=document.querySelector('.sybadge');if(b){b.classList.toggle('busy',syBusy);b.classList.toggle('err',!!syErr&&!syBusy)}
+function syPaint(){const s=$('syst');if(s)s.textContent=syStatus();const s2=$('mesyst');if(s2)s2.textContent=syStatus();const b=document.querySelector('.sybadge');if(b){b.classList.toggle('busy',syBusy);b.classList.toggle('err',!!syErr&&!syBusy)}
   if(mOpen&&$('sycard')&&!!sy.uid!==$('sycard').classList.contains('on')){$('sycard').outerHTML=syCard()}}
 const syMsg=m=>{const e=$('symsg');if(e)e.textContent=m};
 const syAuthErr=e=>{const c=String(e?.code||'');return c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('user-not-found')?T.syBadLogin:c.includes('email-already')?T.syExists:c.includes('weak-password')?T.syWeak:c.includes('invalid-email')?T.syBadEmail:c.includes('popup')||c.includes('cancelled')?T.syPopup:c.includes('network')?T.syOff:T.syFail}
@@ -1795,14 +1818,19 @@ const CO_IC={win:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.
 const coIco=k=>`<i class="coic ${k}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${CO_IC[k]}"/></svg></i>`;
 const coAv=(cls='')=>`<i class="coav ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 4.5h9A3.5 3.5 0 0 1 20 8v5a3.5 3.5 0 0 1-3.5 3.5H14l-2 2.75-2-2.75H7.5A3.5 3.5 0 0 1 4 13V8a3.5 3.5 0 0 1 3.5-3.5zM8.5 9h7M10 12.5h4"/></svg></i>`;
 function coCard(){const b=coBrief();return `<button class="cocta" data-act="coach">${coAv()}<span><small class="colab">${T.coH}</small><b>${b.h}</b><em>${b.p}</em></span><i class="lchev" aria-hidden="true"></i></button>`}
+/* Phase 3B step 7: facts shown under today's call. They are read from data the call already uses (recovery estimate, this
+   week's workouts, the last workout); they do not change the call. */
+function coWhy(){if(!hist.length)return[];const now=Date.now(),{r}=recovery(),ks=Object.keys(r),avg=Math.round(ks.reduce((a,k)=>a+r[k],0)/ks.length),R=weekRep(weekStart(now)),d=Math.floor((now-hist[0].start)/DAY);
+  return [T.coR_rec(avg),T.coR_wk(R.n,R.goal),T.coR_last(dayKey(hist[0].start)===dayKey(now)?0:Math.max(1,d))]}
 function openCoach(){const b=coBrief(),ins=coInsights(),c=coCtx(),hr=new Date().getHours();
-  openM(`<div class="row"><h2 class="grow">${T.coH}</h2><button class="ghost" data-act="close">${T.close}</button></div>
-  <div class="cobrief k-${b.k}">${coAv('lg')}<div><small>${T.coHi[hr<12?0:hr<18?1:2]}</small><b>${b.h}</b><p>${b.p}</p><div class="row coact">${b.a}</div></div></div>
+  const why=coWhy();
+  openM(`<div class="cosh"><div class="row"><h2 class="grow">${T.coH}</h2><button class="ghost" data-act="close">${T.close}</button></div>
+  <section class="cobrief k-${b.k}" aria-labelledby="cobh"><small class="cocall">${T.coCall}</small><h3 id="cobh">${b.h}</h3><p>${b.p}</p>${why.length?`<ul class="cowhy" aria-label="${T.coWhyL}">${why.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<div class="row coact">${b.a}</div></section>
   <button class="cwcta" data-act="coachPlan"><i class="cwic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M8 16h6"/></svg></i><span><b>${prog?.coach?T.cwBtnRe:T.cwBtn}</b><small>${T.cwBtnSub}</small></span><i class="lchev" aria-hidden="true"></i></button>
   ${coPlan()}
   <h3 class="coh3">${T.coInsH}</h3>${ins.length?`<ul class="coins">${ins.map(x=>`<li class="${x.k}">${coIco(x.k)}<div><b>${x.t}</b><p>${x.p}</p>${x.a||''}</div></li>`).join('')}</ul>`:`<p class="sub">${T.coI_none}</p>`}
   <h3 class="coh3">${T.coAskH}</h3><div class="cofaq">${T.coQ.map(([q,f],i)=>`<details><summary>${q}</summary><p>${f(c)}</p></details>`).join('')}</div>
-  <p class="note conote">${T.coNote}</p>`)}
+  <p class="note conote">${T.coNote}</p></div>`)}
 function coAfter(w){const prev=hist.find(x=>x.id!==w.id&&x.name===w.name&&!x.dl);if(!prev||w.dl)return'';const a=vol(w),b=vol(prev);if(!a||!b)return'';
   const d=Math.round((a/b-1)*100),best=w.ex.map(e=>{const p=prev.ex.find(x=>x.name===e.name);return p?[e.name,coRm(e)-coRm(p)]:null}).filter(x=>x&&x[1]>0).sort((x,y)=>y[1]-x[1])[0];
   const t=d>=3?T.coA_up(d):d<=-40?'':d<=-10?T.coA_down(-d):T.coA_same;if(!t&&!best)return'';return `<p class="coafter">${coAv('sm')}<span>${t}${best?(t?' ':'')+T.coA_best(esc(nm(best[0]))):''}</span></p>`}
@@ -2036,13 +2064,36 @@ let fVoc=null;function foodComplete(q){if(!fVoc||fVoc.l!==lang||fVoc.n!==myFood.
 const kcalRing=(v,t)=>{const C=2*Math.PI*52,f=t?Math.min(1,v/t):0,over=t&&v>t*1.05;
   return `<svg class="kring${over?' over':''}" viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="52" class="krt"/><circle cx="64" cy="64" r="52" class="krb" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C*(1-Math.max(.001,f))).toFixed(1)}"/></svg>`};
 const mbar=(l,v,t,cls)=>`<div class="mbar ${cls}"><div><span>${l}</span><b><bdi>${Math.round(v)}</bdi><small> / <bdi>${t}</bdi> ${T.g}</small></b></div><i><em style="width:${Math.round(Math.min(1,t?v/t:0)*100)}%"></em></i></div>`;
+/* Phase 3B step 7: Profile tiles (body weight, eaten today), one settings list using the existing handlers, and sync and
+   backup status. Nothing here stores anything new: values come from bw, the food log, settings and the sync state. */
+function meTiles(){const k=pKg(),now=Date.now();
+  let bwT;if(bw[0]){const ref=bw.find(x=>x.t<=now-21*DAY)||bw.at(-1),d=ref!==bw[0]?bw[0].kg-ref.kg:null,L=bw.slice(0,12).reverse();
+    let sp='';if(L.length>1){const ys=L.map(x=>x.kg),lo=Math.min(...ys),hi=Math.max(...ys),r=hi-lo||1;sp=`<svg class="mesp" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M${L.map((x,i)=>`${(i/(L.length-1)*100).toFixed(1)},${(21-(x.kg-lo)/r*18).toFixed(1)}`).join(' L')}" vector-effect="non-scaling-stroke"/></svg>`}
+    bwT=`<button class="hx-card metile" data-act="navGo" data-go="bw"><small>${T.meBw}</small><b><bdi>${nW(bw[0].kg,1)}</bdi> <i>${T.kg}</i></b>${d!=null&&Math.abs(d)>=.05?`<em><bdi dir="ltr">${d>0?'+':'−'}${nW(Math.abs(d),1)}</bdi> ${T.kg} · ${T.meSince(esc(fmtS(ref.t)))}</em>`:`<em>${esc(fmtS(bw[0].t))}</em>`}${sp}</button>`}
+  else bwT=`<button class="hx-card metile" data-act="navGo" data-go="bw"><small>${T.meBw}</small><b>${k?`<bdi>${nW(k,1)}</bdi> <i>${T.kg}</i>`:'–'}</b><em>${T.meBwAdd}</em></button>`;
+  let nuT='';if(profOk()){const t=nTarget(),S=sumMac(dayEntries(dayKey(now))),f=Math.min(1,t.k?S.k/t.k:0);
+    nuT=`<button class="hx-card metile" data-act="navGo" data-go="nutri"><small>${T.meEat}</small><b><bdi>${num(Math.round(S.k),0)}</bdi></b><em>${T.kcalOf(t.k)}</em><span class="mebar" aria-hidden="true"><i style="width:${(f*100).toFixed(0)}%"></i></span><em>${T.meProt(Math.round(S.p),t.p)}</em></button>`}
+  else nuT=`<button class="hx-card metile" data-act="profEdit"><small>${T.meEat}</small><b>–</b><em>${T.meSetH}</em></button>`;
+  return `<div class="metiles">${bwT}${nuT}</div>`}
+function meSet(){const row=(l,c,id='')=>`<div class="mesr"${id?` id="${id}"`:''}><span class="mesl">${l}</span>${c}</div>`,go=(k,l,v='')=>`<button class="mesr mesb" data-act="${k==='rem'?'reminders':'navGo'}"${k==='rem'?'':` data-go="${k}"`}><span class="mesl">${l}</span>${v?`<small>${v}</small>`:''}<i class="lchev" aria-hidden="true"></i></button>`;
+  const lastBk=ls.get('gym.lastBk',0);
+  const sync=!syOK()?`<span><b>${T.meSyLocal}</b><small>${lastBk?T.bkLast(esc(fmtD(lastBk))):T.bkNever}</small></span>`:sy.uid?`<span><b>${T.meSyOn}</b><small id="mesyst">${syStatus()}</small></span>`:`<span><b>${T.meSyLocal}</b><small>${lastBk?T.bkLast(esc(fmtD(lastBk))):T.bkNever}</small></span>`;
+  return `<h3 id="mesh">${T.settings}</h3><div class="hx-card meset">
+   ${row(T.unitL,`<div class="seg mesg" role="group" aria-label="${T.unitL}">${['kg','lb'].map(u=>`<button id="mu-${u}" data-act="setUnit" data-u="${u}" aria-pressed="${(isLb()?'lb':'kg')===u}">${u==='kg'?TX[lang].kg:'lbs'}</button>`).join('')}</div>`)}
+   ${row(T.language,`<div class="seg mesg" role="group" aria-label="${T.language}">${LANGS.map(l=>`<button id="ml-${l.k}" data-act="setLang" data-l="${l.k}" aria-pressed="${lang===l.k}" lang="${l.k}">${l.n}</button>`).join('')}</div>`,'mesl-lang')}
+   ${row(T.thH,`<div class="seg mesg" role="group" aria-label="${T.thH}">${['light','dark','auto'].map(k=>`<button id="mt-${k}" data-act="setTheme" data-v="${k}" aria-pressed="${theme===k}">${T.th[k]}</button>`).join('')}</div>`)}
+   ${row(`<label for="mRest">${T.defRest}</label>`,`<select id="mRest" data-in="sRest">${RESTS.map(x=>`<option value="${x}" ${x===st.rest?'selected':''}>${clock(x*1e3)}</option>`).join('')}</select>`)}
+   ${go('rem',T.remH)}${go('settings',T.meAll,T.meAllP)}</div>
+  <section class="hx-card mesync${sy.uid?' on':''}" aria-labelledby="mesyh"><h3 id="mesyh" class="vh">${T.meSyH}</h3><i class="sycl" aria-hidden="true"></i>${sync}
+   <div class="mesyb">${syOK()&&!sy.uid?`<button class="hx-btn hx-btn--secondary sm" data-act="syOpen">${T.syIn}</button>`:sy.uid?`<button class="hx-btn hx-btn--secondary sm" data-act="syNow">${T.syNowB}</button>`:''}<button class="hx-btn hx-btn--secondary sm" data-act="bkFile">${T.meBk}</button></div></section>`}
 function viewMe(){const n=hist.length,stk=streak(),kg=pKg(),P=prof||{};
   const init=(P.name||'').trim().slice(0,1).toUpperCase();
   let h=`<h2>${T.meH}</h2>
   <section class="pfhead"><div class="pfav${init?'':' e'}" aria-hidden="true">${init?esc(init):''}</div><div class="pfn"><b>${esc(P.name||T.meNoName)}</b><span>${T.meStats(n,stk)}${kg?` · <bdi>${nW(kg,1)}</bdi> ${T.kg}`:''}</span></div><button class="ghost sm" data-act="profEdit">${profOk()?T.meEdit:T.meSet}</button></section>`;
+  h+=meTiles()+meSet();
   if(!profOk())return h+`<section class="pfsetup"><div><span class="eyebrow2">${T.nuH}</span><h3>${T.meSetH}</h3><p>${T.meSetP}</p></div><button class="pri" data-act="profEdit">${T.meSetBtn}</button></section>${meLinks()}`;
   const t=nTarget(),E=dayEntries(fDay),S=sumMac(E),isToday=fDay===dayKey(Date.now()),W=t.W,left=t.k-Math.round(S.k);
-  h+=`<div class="seg goalseg" role="group" aria-label="${T.goalH}">${['cut','keep','bulk'].map(g=>`<button data-act="profGoal" data-v="${g}" aria-pressed="${P.goal===g}"><b>${T.goal3[g]}</b></button>`).join('')}</div>
+  h+=`<h3 id="nuh">${T.nuH}</h3><div class="seg goalseg" role="group" aria-label="${T.goalH}">${['cut','keep','bulk'].map(g=>`<button data-act="profGoal" data-v="${g}" aria-pressed="${P.goal===g}"><b>${T.goal3[g]}</b></button>`).join('')}</div>
   <section class="nuday"><div class="nudn"><button class="icon" data-act="fDay" data-v="-1" aria-label="${T.prevDay}">‹</button><button class="nucal" data-act="fCal" aria-label="${T.calOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>${isToday?T.todayW:esc(fmtD(keyT(fDay)))}</b></button><button class="icon" data-act="fDay" data-v="1" aria-label="${T.nextDay}" ${isToday?'disabled':''}>›</button></div>
    <div class="nutop"><div class="kwrap">${kcalRing(S.k,t.k)}<div class="kin"><b><bdi>${Math.round(S.k)}</bdi></b><span>${T.kcalOf(t.k)}</span></div></div>
     <div class="nuside"><p class="kleft ${left<0?'over':''}">${left>=0?T.kLeft(left):T.kOver(-left)}</p>
@@ -2057,7 +2108,7 @@ function viewMe(){const n=hist.length,stk=streak(),kg=pKg(),P=prof||{};
   <div class="row nubtns"><button class="pri grow" data-act="fMenu">${T.menuBtn}</button><button class="ghost" data-act="fMine">${T.myFoodBtn}</button></div>
   <p class="note">${T.nuNote}</p>`;
   return h+meLinks()}
-const meLinks=()=>`<h3>${T.meMore}</h3><div class="nvgrp melinks">${[['hist',T.hist,T.nvSub.hist],['ach',T.achH||T.stats,T.nvSub.stats],['ms',T.msH||'',''],['ph',T.phH||'',''],['settings',T.settings,T.nvSub.settings]].filter(x=>x[1]).map(([k,l,s])=>`<button class="nvrow" data-act="navGo" data-go="${k}"><i class="nvic">${nIco(k)}</i><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span><i class="lchev" aria-hidden="true"></i></button>`).join('')}</div>`;
+const meLinks=()=>`<h3>${T.meMore}</h3><div class="nvgrp melinks">${[['hist',T.hist,T.nvSub.hist],['ach',T.achH||T.stats,T.nvSub.stats],['ms',T.msH||'',''],['ph',T.phH||'','']].filter(x=>x[1]).map(([k,l,s])=>`<button class="nvrow" data-act="navGo" data-go="${k}"><i class="nvic">${nIco(k)}</i><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span><i class="lchev" aria-hidden="true"></i></button>`).join('')}</div>`;
 /* profile sheet */
 let pfD=null;
 function openProf(){pfD={name:'',sex:'m',age:'',h:'',w:pKg()||'',act:1,goal:'keep',diet:'all',...(prof||{})};if(!pfD.w)pfD.w=pKg()||'';pfD.w=wS(pfD.w);pfSheet()}
@@ -2322,7 +2373,7 @@ async function finishNow(){
 
 const ACT={
   tab:d=>goTab(d.t),
-  setLang:d=>{if(!LANGS.some(l=>l.k===d.l))return;lang=d.l;ls.set('gym.lang',lang);applyLang();render();lsWarn();if(mOpen)openSettings()},
+  setLang:(d,el)=>{if(!LANGS.some(l=>l.k===d.l))return;lang=d.l;ls.set('gym.lang',lang);applyLang();if(!mOpen&&el?.id){renderKeep(el.id)}else render();lsWarn();if(mOpen)openSettings()},
   settings:openSettings,
   ...CD_ACT,
   ...ST_ACT,
@@ -2332,8 +2383,8 @@ const ACT={
   ...CW_ACT,
   ...XS_ACT,
   ...ME_ACT,
-  setUnit:d=>{st.unit=d.u==='lb'?'lb':'kg';saveSt();T=uTx(TX[lang]);render();const y=$('mp').scrollTop;openSettings();$('mp').scrollTop=y},
-  setTheme:d=>{theme=['light','dark'].includes(d.v)?d.v:'auto';ls.set('gym.theme',theme);applyTheme();render();const y=$('mp').scrollTop;openSettings();$('mp').scrollTop=y},
+  setUnit:(d,el)=>{st.unit=d.u==='lb'?'lb':'kg';saveSt();T=uTx(TX[lang]);if(!mOpen){renderKeep(el?.id);return}render();const y=$('mp').scrollTop;openSettings();$('mp').scrollTop=y},
+  setTheme:(d,el)=>{theme=['light','dark'].includes(d.v)?d.v:'auto';ls.set('gym.theme',theme);applyTheme();if(!mOpen){renderKeep(el?.id);return}render();const y=$('mp').scrollTop;openSettings();$('mp').scrollTop=y},
   coach:()=>openCoach(),
   achAll:()=>{achAll=!achAll;const y=scrollY;render();scrollTo(0,y)},
   nav:()=>navOn?navClose():navOpen(),navClose:()=>navClose(),navGo:d=>navGo(d.go),
@@ -2439,6 +2490,8 @@ const ACT={
     const alt=pickFor(x.k,x.c,prog.lvl,used,new Set([x.n]));if(!alt){return}L[+d.k]={...x,n:alt,...dose(x.c&&CMP(alt),prog.lvl,prog.goal)};saveProg();if(d.from!=='tab')openPgDay(+d.i);toast(T.pgSwapped);render()},
   pgDel:()=>ask(T.pgDel,T.pgDelQ,T.pgDel,()=>{prog=null;saveProg();closeM();render();toast(T.pgDeleted)}),
   lvF:(d,el)=>{lvF=+d.v;libFiltRe(el?.id)},
+  stPer:(d,el)=>{stPer=[28,84,365].includes(+d.v)?+d.v:84;renderKeep(el?.id)},
+  stLift:(d,el)=>{stLift=d.n;renderKeep(el?.id)},
   eqF:(d,el)=>{eqF=EQK.includes(d.v)?d.v:'';libFiltRe(el?.id)},
   libClr:(d,el)=>{lvF=-1;eqF='';libFiltRe(mOpen?'lbf-clr':'lbfb')},
   libFilt:()=>openLibFilt(),
