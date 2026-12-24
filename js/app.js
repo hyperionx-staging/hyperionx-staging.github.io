@@ -766,12 +766,14 @@ function pgIsOpen(i){if(Array.isArray(pgOpen)&&pgOpen.length<=7&&pgOpen.every(x=
 let pgVw=null;
 function viewPlan(){if(!prog)return `<h2>${T.tabPg}</h2>${pgCard()}<p class="note pgempty">${T.pgTabEmpty}</p>`;
   const cv=pgVar(),v=pgVw&&pgVw!==cv?pgVw:cv,now_=v===cv,today=new Date().getDay(),n=progWeekN(),dlOn=prog.dl!==false,b0=Math.floor((n-1)/4)*4,ws=weekStart(Date.now());
-  /* QA-5: a planned day counts as done only when a workout logged on that weekday this week contains at least half of
-     that day's planned exercises (with done sets); any other workout that day is shown as "workout logged", not as done.
-     Workouts carry no link to a program day, so matching is by content. 2 = done, 1 = other workout logged, 0 = none. */
+  /* QA-5 (gym-v84): a planned day counts as done only when ONE workout logged on that weekday this week contains every
+     planned exercise of the current A/B week with at least its planned number of completed sets (halved in a deload
+     week, as Start does). Workouts carry no link to a program day, so anything less (a partial session, a different
+     workout) is shown as a neutral "workout logged". 2 = done, 1 = workout logged, 0 = none. */
+  const setsFor=x=>isDeload()?Math.max(2,Math.ceil(x.s/2)):x.s;
   const dayState=d=>{if(d.dow>today)return 0;const W=hist.filter(w=>w.start>=ws&&new Date(w.start).getDay()===d.dow);if(!W.length)return 0;
-    const plan=d[cv].map(x=>x.n),need=Math.max(1,Math.ceil(plan.length/2));
-    return W.some(w=>plan.filter(n=>w.ex.some(e=>e.name===n&&doneSets(e).length)).length>=need)?2:1};
+    const plan=d[cv];if(!plan||!plan.length)return 1;
+    return W.some(w=>plan.every(x=>w.ex.reduce((n,e)=>n+(e.name===x.n?doneSets(e).length:0),0)>=setsFor(x)))?2:1};
   const seg=[1,2,3,4].map(k=>{const wn=b0+k;return `<i class="${wn<n?'past':wn===n?'now':''}${dlOn&&wn%4===0?' dl':''}"></i>`}).join('');
   const meta=L=>{const st_=L.reduce((a,x)=>a+(+x.s||3),0);return [T.hxEx(L.length),T.hxSets(st_),T.hxMin(Math.round(st_*2.6))].join(' · ')};
   const strip=[0,1,2,3,4,5,6].map(k=>{const i=prog.days.findIndex(d=>d.dow===k),d=prog.days[i];
