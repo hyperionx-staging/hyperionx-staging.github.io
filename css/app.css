@@ -2442,3 +2442,97 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
 .pgs.tdy i.lg{border-color:var(--hx-on-acc)}
 .pghm .pglog{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:4px;padding:2px 8px;border-radius:var(--hx-r-chip);background:var(--hx-s2);color:var(--hx-mu);font-weight:600}
 .pghm .pglog::before{content:'';width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+
+/* ==========================================================================
+   Phase 3B · step 6 · Exercises: one search field, one group chip row, filters in a sheet, readable rows, details sheet
+   ========================================================================== */
+.xshelp p{margin:0 0 8px}
+.xcon.xrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px calc(-1*var(--gut)) 0;padding:2px var(--gut) 4px;scroll-padding-inline:var(--gut)}
+.xcon.xrow::-webkit-scrollbar,.lbgrp::-webkit-scrollbar{display:none}
+.xcon.xrow button{flex:none}
+.lbgrp{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:18px calc(-1*var(--gut)) 0;padding:2px var(--gut) 6px;scroll-padding-inline:var(--gut)}
+.lbgrp button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:var(--hx-r-chip);background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line);color:var(--hx-ink);font:600 15px/1 var(--hx-font)}
+.lbgrp button small{font-size:12px;font-weight:600;color:var(--hx-mu)}
+.lbgrp button[aria-selected=true]{background:var(--hx-acc);box-shadow:none;color:var(--hx-on-acc)}
+.lbgrp button[aria-selected=true] small{color:inherit;opacity:.72}
+.lbhd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center;margin-top:14px}
+.lbt{grid-column:1/-1}
+.lbt h3{margin:0;font:700 22px/1.2 var(--hx-font);letter-spacing:-.01em;color:var(--hx-ink)}
+.lbt p{margin:5px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--hx-mu);font-size:13.5px}
+.lbt .rchip{color:var(--hx-ink);font-weight:600}
+.lbfb{min-height:44px;padding:0 16px}
+.lbn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--hx-acc);color:var(--hx-on-acc);font-size:12px;margin-inline-start:6px}
+.lbsg{min-height:44px;min-width:0;white-space:normal;line-height:1.2}
+.lbact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.lbact button:not(.slink){display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:var(--hx-r-chip);background:var(--hx-s2);box-shadow:none;color:var(--hx-ink);font-size:13.5px;font-weight:600}
+.lbact .slink{padding:0 4px;min-height:36px}
+.lblist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.lbr{display:flex;align-items:center;gap:6px;padding:4px;padding-inline-end:10px;border-radius:var(--hx-r-card);background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.lbi{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:68px;padding:4px;background:none;box-shadow:none;border-radius:calc(var(--hx-r-card) - 4px);color:inherit;font:inherit;text-align:start;justify-content:flex-start}
+.lbi .fig.pf{width:52px;flex:none}
+.lbx{flex:1;min-width:0;display:grid;gap:3px}
+.lbx b{font:650 16px/1.25 var(--hx-font);color:var(--hx-ink)}
+.lbm .rec{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:var(--hx-r-chip);background:color-mix(in srgb,var(--hx-acc) 16%,transparent);color:var(--hx-ink)}
+.lbm{flex-wrap:wrap;row-gap:3px}
+.lbm>span{white-space:nowrap}
+.lbm{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--hx-mu)}
+.lbx .mus{font-size:12.5px;line-height:1.35;color:var(--hx-mu)}
+.lbi .hx-chev{width:9px;height:9px;opacity:.7}
+[dir=rtl] .lbi .hx-chev{transform:rotate(-45deg)}
+.lbi .hx-chev{transform:rotate(45deg)}
+.lba{flex:none;min-height:44px;min-width:64px;padding:0 14px}
+.lbnone{margin-top:14px;display:grid;gap:10px;justify-items:start}
+.lbfx{margin-top:22px}
+/* search results open details too */
+.xsi,.xsnm{background:none;box-shadow:none;padding:0;min-height:0;border-radius:6px;color:inherit;font:inherit;text-align:start}
+/* details sheet */
+.xdtop{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:start;margin:12px 0 0}
+.xdtop .fig.xdf{width:112px}
+.xdkv{margin:0;display:grid;gap:10px}
+.xdkv div{display:grid;gap:2px}
+.xdkv dt{font-size:12px;color:var(--hx-mu)}
+.xdkv dd{margin:0;display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600;color:var(--hx-ink)}
+#m #mp h3{margin:22px 0 8px;font:700 16px/1.25 var(--hx-font);text-transform:none;letter-spacing:0;color:var(--hx-ink)}
+.xdh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.xdh div{display:grid;gap:4px;align-content:start;padding:10px;border-radius:var(--hx-r-ctl);background:var(--hx-s2)}
+.xdh b{font:700 18px/1.15 var(--hx-font-num);color:var(--hx-ink)}
+.xdh b small{font-size:12px;font-weight:600;color:var(--hx-mu)}
+.xdh span{font-size:12px;line-height:1.3;color:var(--hx-mu)}
+.xdrec{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.xdrec li{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14.5px;color:var(--hx-ink)}
+.xdact{margin-top:20px}
+/* recovery status with a coloured dot and a word (text stays in the ink colour for contrast) */
+.rst{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--hx-ink);white-space:nowrap}
+.rst i{width:8px;height:8px;border-radius:50%;background:var(--rc);flex:none}
+.rs0{--rc:var(--hi)}.rs1{--rc:var(--warn)}.rs2{--rc:var(--ok)}
+@media (max-width:379px){.lbx b{font-size:15px}.lba{min-width:56px;padding:0 10px}.xdtop{grid-template-columns:88px minmax(0,1fr)}.xdtop .fig.xdf{width:88px}}
+/* ==========================================================================
+   Phase 3B · step 6 · Recovery map: counts per state, estimate note, selected-muscle panel, selectable muscle list
+   ========================================================================== */
+.rs-{--rc:var(--mus)}
+.rcnt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.rcnt span{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:var(--hx-r-chip);background:var(--hx-s2);color:var(--hx-ink);font-size:13.5px;font-weight:600}
+.rcnt i,.rleg i{width:9px;height:9px;border-radius:50%;background:var(--rc);flex:none;margin:0}
+.rcnt b{font-family:var(--hx-font-num);font-variant-numeric:tabular-nums}
+.rleg span{display:inline-flex;align-items:center;gap:6px}
+.mapcard .rmest{margin:-4px 0 0;max-width:40ch;text-align:center;font-size:12.5px;line-height:1.45}
+.mapcard .bmtip{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;min-height:44px;padding:0 6px;font-weight:500;line-height:1.35}
+.mapcard .bmtip b{font-weight:700}
+.mapcard .bmgo{min-height:36px;padding:0 2px}
+.rmus{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:4px}
+.rmus button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s" "t e";align-items:center;gap:6px 12px;min-height:48px;padding:6px 10px;border-radius:var(--hx-r-ctl);background:none;box-shadow:none;color:var(--hx-ink);text-align:start;font:inherit}
+.rmus button:hover{background:var(--hx-s2)}
+.rmus button[aria-pressed=true]{background:var(--hx-s2);box-shadow:inset 0 0 0 1.5px var(--hx-acc)}
+.rmus .rmn{grid-area:n;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmus .trk{grid-area:t;height:7px;border-radius:4px;background:var(--hx-s2);overflow:hidden}
+.rmus .trk i{display:block;height:100%;border-radius:4px}
+.rmus .rst{grid-area:s;justify-self:end;font-size:13px}
+.rmus small{grid-area:e;justify-self:end;font-size:12px;color:var(--hx-mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rmus small:empty{display:none}
+.rmall{justify-self:center;padding:0 6px}
+.mapcard .rgroups{grid-template-columns:1fr;gap:6px}
+.mapcard .rgroups button{grid-template-columns:auto minmax(0,1fr) auto;justify-items:start;align-items:center;gap:12px;min-height:52px;padding:6px 14px 6px 8px;border-radius:var(--hx-r-ctl)}
+.mapcard .rgroups .fig{width:40px}
+.mapcard .rgroups b{font-size:15px}
+.mapcard .rgroups .rst{justify-self:end;font-size:13px;font-weight:600;color:var(--hx-ink)}
+.mapcard .rgroups .rst bdi{font-variant-numeric:tabular-nums}

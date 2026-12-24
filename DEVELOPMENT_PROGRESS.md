@@ -33,7 +33,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B QA-2/QA-3 | Stale chip/volume after editing a done set; rest timer over the controls on short phones | Complete on `develop` (gym-v80), staging updated, waiting for QA | `checkpoint/phase3b-qa23-start` = `df9a5d2` (before), `checkpoint/phase3b-qa23` (after) | Pending |
 | 3B step 5 | Home and Program redesign; Home suggestion respects muscle recovery | QA of gym-v82 found QA-4/QA-5; fixed in gym-v83 on `develop`, staging updated, waiting for QA | `checkpoint/phase3b-step5-start` = `76328bd`; `checkpoint/phase3b-step5a` = `786260d` (Home); `checkpoint/phase3b-step5b` = `37b8e3e` (Program) | Pending |
 | 3B QA-4/QA-5 | Builder heading showed raw code; unrelated workout shown as planned-day completion | QA-4 approved; QA-5 refined in gym-v84 | `checkpoint/phase3b-qa45-start` = `74834d5`; `checkpoint/phase3b-qa45` = `0945701` | Pending |
-| 3B QA-5 follow-up | Done only for a fully completed planned day; otherwise neutral "Workout logged" | Fixed on `develop` (gym-v84), waiting for QA | `checkpoint/phase3b-qa5b-start` = `ba7621b`; `checkpoint/phase3b-qa5b` = `8986448` | Pending |
+| 3B QA-5 follow-up | Done only for a fully completed planned day; otherwise neutral "Workout logged" | Approved (step 5 approved for development) | `checkpoint/phase3b-qa5b-start` = `ba7621b`; `checkpoint/phase3b-qa5b` = `8986448` | Pending |
+| 3B step 6 | Exercise library and recovery map | Complete on `develop` (gym-v86), staging updated, waiting for QA | `checkpoint/phase3b-step6-start` = `07cdab3`; `checkpoint/phase3b-step6a` = `28d94ce` (Exercises); `checkpoint/phase3b-step6b` = `c2c1c98` (Recovery map) | Pending |
 | 3B (other screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -64,6 +65,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
     3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
 
 ## Test results
+
+Phase 3B step 6, Exercises and Recovery map (gym-v86): `tests/baseline.js` **39/39 PASS** (37 existing + `libraryScreen`, `recoveryMap`); dock 16/16; components 0 problems; layout 126 shots, 0 problems; pixel comparison with gym-v84 changes only Exercises and Home. Details: `docs/AUDIT_PHASE3B.md` section 15.
 
 Phase 3B QA-5 follow-up (gym-v84): `tests/baseline.js` **37/37 PASS** (`programDayStatus` adds full completion, one set short, 3 of 22 sets); dock 16/16; components 0 problems; layout 126 shots, 0 problems. Details: `docs/AUDIT_PHASE3B.md` section 14.
 
@@ -156,6 +159,8 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v86 | 2026-12-24 | Recovery map: state colours with words, counts, estimate note, muscle selection from the figure or a keyboard-accessible list (`develop` and staging only) |
+| gym-v85 | 2026-12-24 | Exercise library: one search field, group chip row, filters sheet, readable rows, exercise details (`develop` and staging only) |
 | gym-v84 | 2026-12-24 | A planned day shows done only when every planned exercise has all its planned sets completed; otherwise neutral "Workout logged" (`develop` and staging only) |
 | gym-v83 | 2026-12-24 | QA-4: builder heading shows "Your program" again (duplicate text key); QA-5: a planned day is done only when the workout matches it, otherwise "Workout logged today"; coach heading follows (`develop` and staging only) |
 | gym-v82 | 2026-12-24 | Program redesign: week card with the lighter week, 7-day strip, A/B view, day cards with Start on today (`develop` and staging only) |
@@ -273,3 +278,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B QA-4/QA-5 | css/app.css, sw.js | Logged marker and label; gym-v83 |
 | 3B QA-4/QA-5 | tests/baseline.js, tests/README.md | `noRawCode`, `programDayStatus` |
 | 3B QA-5 follow-up | js/app.js, js/i18n.js, js/i18n-ru.js, sw.js, tests/baseline.js | Strict completion rule; neutral label; gym-v84; new test cases |
+| 3B step 6 | js/app.js | Exercises: `viewLib()`, `openLibFilt()`, `openExInfo()`; Recovery map: `mapCard()` recovery branch, `musShow()`, `recSt()`/`recWord()`/`recCol()` by state |
+| 3B step 6 | js/i18n.js, js/i18n-ru.js | `lb*`, `eqN`, `xd*`, `rm*` keys; `recP` says estimate, not medical |
+| 3B step 6 | css/app.css, sw.js | Exercises and Recovery map styles; gym-v85, gym-v86 |
+| 3B step 6 | tests/baseline.js, tests/README.md | `libraryScreen`, `recoveryMap` |
