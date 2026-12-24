@@ -30,6 +30,7 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B (foundations) | Design tokens, base components, mobile navigation and action dock | Complete on `develop`, waiting for approval. Active workout and other screens not started | `checkpoint/phase3b-start` = `08df094`, `-step1` = `af968b1`, `-step2` = `8a83061`, `-step3` = `fcfd989` | Pending |
 | 3B QA correction 1 | Readiness status contradicted muscle recovery (ChatGPT QA on staging gym-v77) | Fixed on `develop` (gym-v78), staging updated, waiting for review | `checkpoint/phase3b-qa1-start` = `cb220d2` (before), `checkpoint/phase3b-qa1-fix` (after) | Pending |
 | 3B step 4 | Active workout redesign: current-set card, steppers, Done set dock | Complete on `develop` (gym-v79), staging updated, waiting for QA | `checkpoint/phase3b-step4-start` = `36a1f90` (before), `checkpoint/phase3b-step4` (after) | Pending |
+| 3B QA-2/QA-3 | Stale chip/volume after editing a done set; rest timer over the controls on short phones | Complete on `develop` (gym-v80), staging updated, waiting for QA | `checkpoint/phase3b-qa23-start` = `df9a5d2` (before), `checkpoint/phase3b-qa23` (after) | Pending |
 | 3B (other screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -60,6 +61,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
     3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
 
 ## Test results
+
+Phase 3B QA-2/QA-3 (gym-v80): `tests/baseline.js` **32/32 PASS** (30 existing + `qaEditSync`, `qaRestTimerClear`; both fail on gym-v79); dock 16/16; components and layout 0 problems; 216/216 screenshots identical to gym-v79. Details: `docs/AUDIT_PHASE3B.md` section 11.
 
 Phase 3B step 4, active workout (gym-v79): `tests/baseline.js` **30/30 PASS** (29 existing + new `workoutCard`); dock 16/16; components 0 problems; layout 0 problems; 180/216 screenshots pixel-identical to gym-v78 (the 36 others are the workout screen). Details: `docs/AUDIT_PHASE3B.md` section 10.
 
@@ -144,6 +147,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v80 | 2026-12-24 | QA fixes on `develop` and staging only: editing a done set updates its chip, header volume and PR badge at once; rest timer no longer covers the workout controls on short phones |
 | gym-v79 | 2026-12-23 | Active workout redesign on `develop` and staging only: current-set card, large steppers, Done set in the dock; Russian rest-timer overlap fixed |
 | gym-v78 | 2026-12-23 | QA correction on `develop` and staging only: Home readiness says "full recovery" only when every muscle is ready |
 | gym-v77 | 2026-12-23 | Phase 3B step 3 on `develop` only: restyled bottom tab bar, 44 px desktop tabs, Home action dock |
@@ -242,3 +246,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B step 4 | sw.js | gym-v79 |
 | 3B step 4 | tests/baseline.js, tests/dock.js | New `workoutCard` test; dock test updated for the workout dock |
 | 3B step 4 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Documentation |
+| 3B QA-2/3 | js/app.js | `wkLive()` (live chip/volume/PR update while typing), `cwReveal()` (controls clear of the rest timer), header value ids, superset hand-off scroll |
+| 3B QA-2/3 | css/app.css, sw.js | Lower rest timer bar on short phones; gym-v80 |
+| 3B QA-2/3 | tests/baseline.js, tests/README.md | `qaEditSync`, `qaRestTimerClear` |
+| 3B QA-2/3 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Documentation |

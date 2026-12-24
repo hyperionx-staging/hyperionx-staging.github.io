@@ -2311,3 +2311,9 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
   html[lang=ru] #trest{display:none}
   html[lang=ru] .timer button{padding:0 9px}
 }
+/* QA-3: on short phone screens the rest timer bar is lower (the page also scrolls the card controls clear of it, cwReveal) */
+@media(max-width:759px) and (max-height:760px){
+  .timer .row{min-height:52px}
+  .timer strong{font-size:26px}
+  .timer button{min-height:40px}
+}

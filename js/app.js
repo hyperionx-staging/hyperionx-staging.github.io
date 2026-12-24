@@ -377,6 +377,22 @@ function wBody(c){let out='';for(let i=0;i<c.ex.length;){const M=ssMembers(i),tg
    through the same handlers: steppers change s.w / s.r like gym mode's gmStep, the fields use the "set" input handler,
    "Done set" calls ACT.done (validation, rest timer, supersets). The full exercise list below stays as it was, so every
    exercise, set, warm-up, superset, option and earlier set can still be edited there. */
+/* QA-2: editing a done set updates its chip, the header sets/volume and the PR badge in place (text only, no re-render,
+   so the field being typed in keeps focus and the caret) */
+function wkLive(i,j){if(!cur)return;const e=cur.ex[i],s=e?.sets[j];if(!s)return;
+  const ch=document.querySelector(`.cwchip[data-i="${i}"][data-j="${j}"] bdi`);if(ch)ch.textContent=`${setLab(e,j)} · ${wS(first(s.w,'0'))} × ${s.r}`;
+  const a=$('wsets'),v=$('wvol');if(a)a.textContent=nSets(cur);if(v)v.textContent=nW(vol(cur),0);
+  const td=$(`w-${i}-${j}`)?.closest('tr')?.querySelector('td.n');if(td){const b=bests[e.name],pr=!s.wu&&s.done&&b&&(+s.w>b.w||e1rm(+s.w,+s.r)>b.rm),bg=td.querySelector('.badge');
+    if(pr&&!bg){const f=td.querySelector('.fdot'),h=`<small class="badge">${T.pr}</small>`;f?f.insertAdjacentHTML('beforebegin',h):td.insertAdjacentHTML('beforeend',h)}
+    else if(!pr&&bg)bg.remove()}}
+/* QA-3: after Done set on a phone, keep the card's weight/reps controls clear of the rest timer, the dock and the
+   sticky header: scroll just enough (never hides them under the header when the screen is too short for both) */
+function cwReveal(){const f=document.querySelector('#cwc .cwf');if(!f||innerWidth>=760)return;
+  const vis=el=>el&&!el.hidden&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().height>0,tm=$('timer'),dk=$('dock');
+  const low=Math.min(innerHeight,...[tm&&tm.classList.contains('on')?tm:null,dk].filter(vis).map(el=>innerHeight-parseFloat(getComputedStyle(el).bottom)-el.offsetHeight))-8,/* resting position: the timer slides in */
+    high=(document.querySelector('header')?.getBoundingClientRect().bottom||0)+8,r=f.getBoundingClientRect();
+  let dy=r.bottom>low?r.bottom-low:r.top<high?r.top-high:0;if(r.top-dy<high)dy=r.top-high;
+  if(dy)scrollBy({top:dy,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function cwCard(){const c=cur,q=seq();if(!c||!q.length)return'';const nx=nextSet(),doneN=q.filter(([i,j])=>c.ex[i].sets[j].done).length,pc=Math.round(100*doneN/q.length);
   const prog=`<div class="cwp"><span>${T.wcProg(`<bdi>${doneN}</bdi>`,`<bdi>${q.length}</bdi>`)}</span><span dir="ltr">${pc}%</span><i aria-hidden="true"><em style="width:${pc}%"></em></i></div>`;
   if(!nx)return prog+`<section class="hx-card cw cwall"><h2 class="hx-title">${T.gmAll}</h2><p class="hx-cap">${T.gmAllP}</p></section>`;
@@ -402,7 +418,7 @@ function cwCard(){const c=cur,q=seq();if(!c||!q.length)return'';const nx=nextSet
 function viewWorkout(){
   const c=cur,body=wBody(c),card=cwCard();
   return `<div class="whead"><input class="wname" id="wname" data-in="wname" value="${esc(nm(c.name))}" aria-label="${T.wname}">
-  <div class="wstat"><div><span>${T.hDur}</span><b id="wclock" dir="ltr">${clock(Date.now()-c.start)}</b></div><div><span>${T.hSets}</span><b>${nSets(c)}</b></div><div><span>${T.hVol}</span><b><bdi>${nW(vol(c),0)}</bdi> <small>${T.kg}</small></b></div></div>
+  <div class="wstat"><div><span>${T.hDur}</span><b id="wclock" dir="ltr">${clock(Date.now()-c.start)}</b></div><div><span>${T.hSets}</span><b id="wsets">${nSets(c)}</b></div><div><span>${T.hVol}</span><b><bdi id="wvol">${nW(vol(c),0)}</bdi> <small>${T.kg}</small></b></div></div>
   <p class="legend"><span><i class="lg1"></i>${T.main}</span><span><i class="lg2"></i>${T.helper}</span></p></div>
   ${isDeload()?`<p class="dlnote"><b>${T.dlOn}</b> ${T.dlW}</p>`:''}
   ${card}
@@ -853,7 +869,7 @@ function seq(){const out=[];if(!cur)return out;for(let i=0;i<cur.ex.length;){con
 const nextSet=()=>seq().find(([i,j])=>!cur.ex[i].sets[j].done);
 /* after a set: go straight to the next exercise of the same superset round, otherwise start the rest */
 function afterSet(i,j){const s=cur.ex[i].sets[j],nx=nextSet(),M=ssMembers(i);
-  if(nx&&M.length>1&&M.indexOf(nx[0])>M.indexOf(i)){stopT();vib(15);toast(T.ssNext(nm(cur.ex[nx[0]].name)));if(!gmOn)$(`w-${nx[0]}-${nx[1]}`)?.scrollIntoView({block:'center',behavior:'smooth'});return false}
+  if(nx&&M.length>1&&M.indexOf(nx[0])>M.indexOf(i)){stopT();vib(15);toast(T.ssNext(nm(cur.ex[nx[0]].name)));if(!gmOn&&!$('cwc'))$(`w-${nx[0]}-${nx[1]}`)?.scrollIntoView({block:'center',behavior:'smooth'});return false}
   const rs=cur.ex[i].rest||restFor(cur.ex[i].name);startT(s.wu?Math.min(60,rs):rs);return true}
 
 /* ---------- gym mode: one big set at a time, thumb-sized controls ---------- */
@@ -2267,7 +2283,7 @@ const ACT={
     const h=ph(e,+d.j);if(s.w==='')s.w=h.w;if(s.r==='')s.r=h.r;
     if(!(+s.r>0)){saveCur();renderKeep(`r-${d.i}-${d.j}`);toast(T.needReps);return}
     if(!(+s.w>=0)||+s.w>650||+s.r>200){saveCur();renderKeep(+s.r>200?`r-${d.i}-${d.j}`:`w-${d.i}-${d.j}`);toast(T.setBad);return}
-    s.done=true;fq=s.wu?fq:[+d.i,+d.j];saveCur();renderKeep();if(!gmOn&&!$('cwc'))requestAnimationFrame(()=>$(`ex-${d.i}`)?.querySelector('.frow')?.scrollIntoView({block:'nearest',behavior:'smooth'}));return afterSet(+d.i,+d.j)},
+    s.done=true;fq=s.wu?fq:[+d.i,+d.j];saveCur();renderKeep();if(!gmOn&&!$('cwc'))requestAnimationFrame(()=>$(`ex-${d.i}`)?.querySelector('.frow')?.scrollIntoView({block:'nearest',behavior:'smooth'}));const go=afterSet(+d.i,+d.j);if(!gmOn&&$('cwc'))requestAnimationFrame(cwReveal);return go},
   feel:d=>{const s=cur?.ex[d.i]?.sets[d.j];if(!s)return;s.f=+d.v;fq=null;saveCur();vib(10);if(tBigOn)$('tfeel').innerHTML='';if(gmOn)gymRender();renderKeep()},
   feelOpen:d=>{fq=[+d.i,+d.j];render();$(`ex-${d.i}`)?.querySelector('.frow')?.scrollIntoView({block:'nearest',behavior:'smooth'})},
   dlStart:()=>{st.dlW=weekStart(Date.now());delete st.dlOff;saveSt();render();toast(T.dlStarted)},
@@ -2411,7 +2427,7 @@ const IN={
   ...ME_IN,
   wname:el=>{cur.name=el.value;saveCur()},
   set:el=>{const d=el.dataset;let v=el.value.replace(',','.').trim();const c=d.f==='r'?v.replace(/\D/g,''):v.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');if(c!==v){v=c;el.value=c}cur.ex[d.i].sets[d.j][d.f]=d.f==='w'?wIn(v):v;saveCur();
-    const tw=el.id.startsWith('cw-')?$(`${d.f}-${d.i}-${d.j}`):$('cw-'+d.f);if(tw&&tw!==el&&tw.dataset.i===d.i&&tw.dataset.j===d.j)tw.value=el.value},
+    const tw=el.id.startsWith('cw-')?$(`${d.f}-${d.i}-${d.j}`):$('cw-'+d.f);if(tw&&tw!==el&&tw.dataset.i===d.i&&tw.dataset.j===d.j)tw.value=el.value;wkLive(+d.i,+d.j)},
   exNote:el=>{cur.ex[el.dataset.i].note=el.value.slice(0,500);saveCur()},
   exRest:el=>{const e=cur.ex[el.dataset.i];st.restBy[e.name]=+el.value;saveSt();if(e.rest){e.rest=+el.value;saveCur()}},
   pq:drawPick,
