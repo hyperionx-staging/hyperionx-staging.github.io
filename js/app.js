@@ -517,13 +517,13 @@ function heatCal(){
 const SUBS=['sum','ach','str','cd','st','body'];let stSub=SUBS.includes(ls.get('gym.stsub','sum'))?ls.get('gym.stsub','sum'):'sum';
 /* Phase 3B step 7: Stats overview "Progress" card. A period switch (4 weeks, 12 weeks, 1 year; view state only), one large
    estimated-max trend for the lift chosen from the three most logged in the period, three totals for the period and its
-   records. A record is a set in the period that beats every earlier set of that exercise (with earlier history, the same as the weekly report). */
+   records. New records are the weekly summary's records (weekRep) of every week in the period, counted once per exercise, so a
+   record shown for a week is always counted for a period that contains it. */
 let stPer=84,stLift='';
-function prsWin(from,to){const best={},rec={};
-  for(const w of hist.slice().sort((a,b)=>a.start-b.start)){if(w.start>=to)break;const inW=w.start>=from;
-    for(const e of w.ex)for(const s of doneSets(e)){const rm=e1rm(+s.w||0,+s.r);if(!rm)continue;const b=best[e.name]||0;
-      if(inW&&b&&rm>b+.01&&rm>(rec[e.name]?.rm||0))rec[e.name]={n:e.name,rm,d:rm-b,s,t:w.start};if(rm>b)best[e.name]=rm}}
-  return Object.values(rec).sort((a,b)=>b.t-a.t)}
+function prsWin(from,to){const by={};
+  for(let ws=weekStart(from);ws<to;ws=weekStart(ws+7.5*DAY))for(const p of weekRep(ws).prs){const w=hist.find(w=>w.ex.some(e=>e.sets.includes(p.s)));
+    if(!w||w.start<from||w.start>=to)continue;if(!by[p.n]||w.start>by[p.n].t)by[p.n]={n:p.n,rm:p.rm,d:p.d,s:p.s,t:w.start}}
+  return Object.values(by).sort((a,b)=>b.t-a.t)}
 function stProgress(){const now=Date.now(),from=now-stPer*DAY,W=hist.filter(w=>w.start>=from);
   const uses={};W.forEach(w=>w.ex.forEach(e=>{if(doneSets(e).some(x=>+x.r>0&&+x.w>0))uses[e.name]=(uses[e.name]||0)+1}));
   const lifts=Object.keys(uses).sort((a,b)=>uses[b]-uses[a]).slice(0,3);if(!lifts.includes(stLift))stLift=lifts[0]||'';
@@ -537,7 +537,7 @@ function stProgress(){const now=Date.now(),from=now-stPer*DAY,W=hist.filter(w=>w
    <p class="stk">${T.rmL}</p><p class="stv"><b><bdi>${last?nW(last.rm):'–'}</bdi></b> <small>${T.kg}</small>${P.length>1?` <em class="${ch>=0?'up':'dn'}"><bdi dir="ltr">${ch>0?'+':''}${nW(ch)}</bdi> ${T.kg}</em>`:''}</p>
    ${chart||`<p class="sub">${T.needMore}</p>`}`:`<p class="sub">${T.stNoLift}</p>`}</section>
   <div class="hxnums sttot">${[[W.length,T.stW],[volF(v),T.stVol],[prs.length,T.stRec]].map(([a,b])=>`<div class="hxnum"><b><bdi>${a}</bdi></b><span>${b}</span></div>`).join('')}</div>
-  <h3>${T.stRecH}</h3>${prs.length?`<ul class="strec">${prs.slice(0,5).map(p=>`<li><i class="stcup" aria-hidden="true"></i><span><b>${esc(nm(p.n))}</b><small>${T.rmL} · ${esc(fmtS(p.t))}</small></span><em><b><bdi dir="ltr">${nW(p.rm)}</bdi> ${T.kg}</b><small><bdi dir="ltr">${esc(wS(p.s.w))}×${esc(p.s.r)}</bdi></small></em></li>`).join('')}</ul>`:`<p class="sub">${T.stRecNone}</p>`}`}
+  <h3>${T.stRecH}</h3><p class="note strecp">${T.stRecP}</p>${prs.length?`<ul class="strec">${prs.slice(0,5).map(p=>`<li><i class="stcup" aria-hidden="true"></i><span><b>${esc(nm(p.n))}</b><small>${T.rmL} · ${esc(fmtS(p.t))}</small></span><em><b><bdi dir="ltr">${nW(p.rm)}</bdi> ${T.kg}</b><small><bdi dir="ltr">${esc(wS(p.s.w))}×${esc(p.s.r)}</bdi></small></em></li>`).join('')}</ul>`:`<p class="sub">${T.stRecNone}</p>`}`}
 function viewStats(){
   chartPts=[];const now=Date.now(),has=hist.length>0;
   const nav=`<nav class="jmp sub stnav" role="tablist" aria-label="${T.stats}">${SUBS.map(k=>`<button role="tab" data-act="stSub" data-v="${k}" aria-selected="${stSub===k}">${T.sub[k]}</button>`).join('')}</nav>`;
@@ -1770,7 +1770,7 @@ if(syOK()&&sy.uid)syLoadSdk().catch(()=>{});
 const CO_MAJ=['ch','lt','ub','sd','qd','hm','gl','tr','bi'];
 const coSg=n=>{const o=st.prog;st.prog=true;try{return suggest(n)}finally{st.prog=o}};
 const coRm=(e)=>Math.max(0,...doneSets(e).map(s=>e1rm(+s.w||0,+s.r)));
-function coSets(days){const t=Date.now()-days*DAY,m=muscleLoad(hist.filter(w=>w.start>t&&!w.dl));for(const k in m)m[k]=Math.round(m[k]*7/days);return m}
+function coSets(days){const now=Date.now(),t=now-days*DAY,m=muscleLoad(hist.filter(w=>w.start>t&&!w.dl)),first=hist.at(-1)?.start??now,span=Math.min(days,Math.max(7,Math.ceil((now-first)/DAY)));for(const k in m)m[k]=Math.round(m[k]*7/span);return m}
 function coSeries(n,days=56){const t=Date.now()-days*DAY;return hist.filter(w=>w.start>t&&!w.dl).slice().reverse().map(w=>{const e=w.ex.find(x=>x.name===n);return e?coRm(e):0}).filter(Boolean)}
 function coStalls(){return [...new Set(hist.slice(0,24).flatMap(w=>w.ex.map(e=>e.name)))].map(n=>{const s=coSeries(n);if(s.length<4)return null;const b=Math.max(...s.slice(0,-3)),r=Math.max(...s.slice(-3));return r<=b?{n,b,r}:null}).filter(Boolean)}
 function coPRs(days=10){const t=Date.now()-days*DAY,out=[];
@@ -1933,12 +1933,12 @@ const XCON=[
  ['seated',['יושב','יושבים','ישיבה','seated','sitting','сидя'],n=>/seated|preacher|leg extension|cable row|pulldown|calf|arnold/i.test(EX[n]||'')],
  ['standing',['עומד','עומדים','standing','стоя'],n=>/standing|overhead|barbell curl|hammer|lateral|front raise|upright|shrugs|squat|deadlift|lunge|face pull/i.test(EX[n]||'')],
  ['push',['דוחף','דוחפים','דחיפה','לוחץ','לחיצה','push','press','pushing','жим','толкать','выжимать'],n=>/press|push|dip/i.test(EX[n]||'')],
- ['pull',['מושך','מושכים','משיכה','חתירה','pull','row','pulling','тяга','тянуть','подтягивания'],n=>/row|pull|chin|deadlift|shrug/i.test(EX[n]||'')],
+ ['pull',['מושך','מושכים','משיכה','חתירה','pull','row','pulling','тяга','тянуть','подтягивания'],n=>/\b(row|pull|chin|deadlift|shrug)/i.test(EX[n]||'')],
  ['curl',['כפיפה','מכופף','לכופף','curl','сгибание'],n=>/curl/i.test(EX[n]||'')],
  ['ext',['פשיטה','ליישר','extension','straighten','разгибание'],n=>/extension|pushdown|skull|kickback|french/i.test(EX[n]||'')],
  ['raise',['הרמה','הרחקה','להרים','מרים','raise','lift','подъем','разведение','махи'],n=>/raise|lateral|fly|shrug/i.test(EX[n]||'')],
  ['squat',['כריעה','כורע','כורעים','סקוואט','squat','squats','присед','приседания','выпад'],n=>/squat|lunge|leg press|hack/i.test(EX[n]||'')],
- ['hang',['תלייה','תלוי','מוט מתח','hang','hanging','турник','вис'],n=>/pull-up|chin|hanging/i.test(EX[n]||'')],
+ ['hang',['תלייה','תלוי','מוט מתח','hang','hanging','турник','вис'],n=>/\b(pull-up|chin|hanging)/i.test(EX[n]||'')],
  ['fly',['פרפר','fly','flyes','разводка'],n=>/fly|crossover|pec deck/i.test(EX[n]||'')],
  ['ab',['בטן','קוביות','abs','core','stomach','пресс','живот'],n=>MUS[n]?.[0].includes('ab')],
  ['gl',['ישבן','טוסיק','glutes','butt','ягодицы','попа'],n=>MUS[n]?.flat().includes('gl')],
@@ -1979,7 +1979,7 @@ function libSearchBox(){return `<div class="xsearch"><div class="xsin"><i class=
 function libRes(){if(!libQ.trim())return `<div class="xshelp"><p>${T.xsHelp}</p><div class="chips xcon xrow">${XCON_UI.map(k=>`<button data-act="xsCon" data-k="${k}">${esc(T.xcon[k])}</button>`).join('')}</div></div>`;
   const R=exSearch(libQ,24),C=exComplete(libQ),inCur=new Set(cur?.ex.map(e=>e.name)||[]);
   return `${C.length?`<div class="xcomp"><span>${T.xsComp}</span>${C.map(w=>`<button data-act="xsWord" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:''}
-  ${R.length?`<p class="xsn">${T.xsN(R.length)}</p><div class="xsl">${R.map((r,i)=>{const on=inCur.has(r.n);return `<article class="xsr"><button class="xsi" data-act="exInfo" data-n="${esc(r.n)}" aria-haspopup="dialog" aria-label="${esc(nm(r.n))}">${exFig(r.n,'pf')}</button><div><b><button class="xsnm" data-act="exInfo" data-n="${esc(r.n)}" aria-haspopup="dialog">${hl(nm(r.n),libQ)}</button></b><span>${r.g?esc(nm(r.g)):T.mine}${r.why.length?` · ${r.why.slice(0,3).map(k=>esc(T.xcon[k])).join(' · ')}`:''}</span>${musTxt(r.n)}</div>
+  ${R.length?`<p class="xsn">${T.xsN(R.length)}</p><div class="xsl">${R.map((r,i)=>{const on=inCur.has(r.n);return `<article class="xsr"><button class="xsi" data-act="exInfo" data-n="${esc(r.n)}" aria-haspopup="dialog" aria-label="${esc(nm(r.n))}">${exFig(r.n,'pf')}</button><div><b><button class="xsnm" data-act="exInfo" data-n="${esc(r.n)}" aria-haspopup="dialog">${hl(nm(r.n),libQ)}</button></b><span>${r.g?esc(nm(r.g)):T.mine}${(w=>w.length?` · ${w.join(' · ')}`:'')(r.why.filter(k=>T.xcon[k]).slice(0,3).map(k=>esc(T.xcon[k])))}</span>${musTxt(r.n)}</div>
     <div class="xsa"><button class="${on?'ghost':'pri'} sm" data-act="addLib" data-n="${esc(r.n)}" ${on?'disabled':''}>${on?T.inW:T.addToW}</button>${demoBtn(r.n,'ghost sm')}</div></article>`}).join('')}</div>`
   :`<div class="xsnone"><p>${T.xsNone}</p><div class="chips xcon">${XCON_UI.map(k=>`<button data-act="xsCon" data-k="${k}">${esc(T.xcon[k])}</button>`).join('')}</div></div>`}`}
 const libQset=v=>{libQ=v;const i=$('lq');if(i){i.value=v;i.focus();const b=i.parentNode.querySelector('.xsx');if(!!v!==!!b){render();$('lq')?.focus()}}$('xsres')&&($('xsres').innerHTML=libRes())};

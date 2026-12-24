@@ -35,7 +35,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B QA-4/QA-5 | Builder heading showed raw code; unrelated workout shown as planned-day completion | QA-4 approved; QA-5 refined in gym-v84 | `checkpoint/phase3b-qa45-start` = `74834d5`; `checkpoint/phase3b-qa45` = `0945701` | Pending |
 | 3B QA-5 follow-up | Done only for a fully completed planned day; otherwise neutral "Workout logged" | Approved (step 5 approved for development) | `checkpoint/phase3b-qa5b-start` = `ba7621b`; `checkpoint/phase3b-qa5b` = `8986448` | Pending |
 | 3B step 6 | Exercise library and recovery map | Approved for development (QA of gym-v86); search separator issue recorded for step 8 | `checkpoint/phase3b-step6-start` = `07cdab3`; `checkpoint/phase3b-step6a` = `28d94ce` (Exercises); `checkpoint/phase3b-step6b` = `c2c1c98` (Recovery map); `checkpoint/phase3b-step6` = `5dd3cad` | Approved 2026-12-24 |
-| 3B step 7 | Stats, Profile, Coach | Complete on `develop` (gym-v87), staging updated, waiting for QA | `checkpoint/phase3b-step7-start` = `5dd3cad`; `checkpoint/phase3b-step7` = `ee996a7` | Pending |
+| 3B step 7 | Stats, Profile, Coach | Conditionally approved for development (QA of gym-v87); QA items fixed in step 8 | `checkpoint/phase3b-step7-start` = `5dd3cad`; `checkpoint/phase3b-step7` = `ee996a7` | Conditional 2026-12-24 |
+| 3B step 8 | QA fixes (records, coach sets, search), unused CSS, final polish and accessibility | Complete on `develop` (gym-v88), staging updated, waiting for QA | `checkpoint/phase3b-step8-start` = `926470b`; `checkpoint/phase3b-step8` = `793a060` | Pending |
 | 3B (other screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -66,6 +67,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
     3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
 
 ## Test results
+
+Phase 3B step 8, QA fixes and final polish (gym-v88): `tests/baseline.js` **46/46 PASS** (42 existing + `qaRecordRules`, `qaCoachSets`, `qaSearchResults`, `a11yScreens`; all four fail on gym-v87); dock 16/16; components 0 problems; layout 126 shots, 0 problems; CSS cleanup 252/252 images identical; vs gym-v87 only Stats changes. Details: `docs/AUDIT_PHASE3B.md` section 17; release blockers section 18.
 
 Phase 3B step 7, Stats, Profile, Coach (gym-v87): `tests/baseline.js` **42/42 PASS** (39 existing + `statsScreen`, `profileScreen`, `coachSheet`; all three fail on `5dd3cad`); dock 16/16; components 0 problems; layout 126 shots, 0 problems; pixel comparison with `5dd3cad` changes only Stats and Profile. Details: `docs/AUDIT_PHASE3B.md` section 16.
 
@@ -139,7 +142,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 - S1 (Medium): Firestore security rules are not in the repo and cannot be reviewed or tested from here.
 - B2: release check added in Phase 2. It must be run before a release; there is no CI.
 - Phase 2 / 2.1 tests run in desktop Chromium only, with simulated storage failures. They do **not** prove real-device behaviour.
-- For step 8 (final polish), from step 6 QA: duplicate/trailing separators in some exercise search results (`libRes()` adds " · " for a matched concept with no label; e.g. "Arms · " for "curl"); also "row" lists "Chest press machine" as "pull". Details: `docs/AUDIT_PHASE3B.md` 16.7.
+- Fixed in step 8 (gym-v88): the step 6 search separator issue and the "row" → "Chest press machine" match; the step 7 QA record and coach-sets differences. Open: searching "chin" still lists machines (fuzzy word match). All production release blockers: `docs/AUDIT_PHASE3B.md` section 18.
 - **Mandatory before any production release:** real-device checks D1–D9 on iPhone (Safari and Home Screen app) and Android (Chrome and installed app), listed in `docs/AUDIT_PHASE2.md` section 9. Status: **not done**.
 - The recovery backup holds logged sets only (not planned-but-undone sets); details in `docs/AUDIT_PHASE2.md` section 8.
 - **Before production release: partial-versus-full workout backup reconciliation.** Decide and test how a partial recovery backup of an open workout reconciles with a later full backup of the same workout.
@@ -163,6 +166,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v88 | 2026-12-24 | Stats records follow the weekly summary; coach weekly sets match Stats for new users; search labels and "pull" match fixed; 5.4 KB unused CSS removed; larger search tap targets (`develop` and staging only) |
 | gym-v87 | 2026-12-24 | Stats period switch, estimated-max trend, totals and records; Profile tiles, settings list, sync and backup status; Coach today's call with facts, neutral styling (`develop` and staging only) |
 | gym-v86 | 2026-12-24 | Recovery map: state colours with words, counts, estimate note, muscle selection from the figure or a keyboard-accessible list (`develop` and staging only) |
 | gym-v85 | 2026-12-24 | Exercise library: one search field, group chip row, filters sheet, readable rows, exercise details (`develop` and staging only) |
@@ -293,3 +297,9 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B step 7 | sw.js | gym-v87 |
 | 3B step 7 | tests/baseline.js | `statsScreen`, `profileScreen`, `coachSheet` |
 | 3B step 7 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Section 16; step 6 search separator issue recorded for step 8 |
+| 3B step 8 | js/app.js | `prsWin` from `weekRep`; record note; `coSets` average over covered history; search label filter; whole-word "pull"/"hang" rules |
+| 3B step 8 | js/i18n.js, js/i18n-ru.js | `stRecP`; coach set insights name the period |
+| 3B step 8 | css/app.css | 79 unused selectors / 66 rules removed (T5); search tap area; record note |
+| 3B step 8 | sw.js | gym-v88 |
+| 3B step 8 | tests/baseline.js | `qaRecordRules`, `qaCoachSets`, `qaSearchResults`, `a11yScreens` |
+| 3B step 8 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Sections 17 and 18 |
