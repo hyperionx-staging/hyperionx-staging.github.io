@@ -36,7 +36,7 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B QA-5 follow-up | Done only for a fully completed planned day; otherwise neutral "Workout logged" | Approved (step 5 approved for development) | `checkpoint/phase3b-qa5b-start` = `ba7621b`; `checkpoint/phase3b-qa5b` = `8986448` | Pending |
 | 3B step 6 | Exercise library and recovery map | Approved for development (QA of gym-v86); search separator issue recorded for step 8 | `checkpoint/phase3b-step6-start` = `07cdab3`; `checkpoint/phase3b-step6a` = `28d94ce` (Exercises); `checkpoint/phase3b-step6b` = `c2c1c98` (Recovery map); `checkpoint/phase3b-step6` = `5dd3cad` | Approved 2026-12-24 |
 | 3B step 7 | Stats, Profile, Coach | Conditionally approved for development (QA of gym-v87); QA items fixed in step 8 | `checkpoint/phase3b-step7-start` = `5dd3cad`; `checkpoint/phase3b-step7` = `ee996a7` | Conditional 2026-12-24 |
-| 3B step 8 | QA fixes (records, coach sets, search), unused CSS, final polish and accessibility | Complete on `develop` (gym-v88), staging updated, waiting for QA | `checkpoint/phase3b-step8-start` = `926470b`; `checkpoint/phase3b-step8` = `793a060` | Pending |
+| 3B step 8 | QA fixes (records, coach sets, search), unused CSS, final polish and accessibility | Complete on `develop` (gym-v89), staging updated, waiting for QA | `checkpoint/phase3b-step8-start` = `926470b`; `checkpoint/phase3b-step8` = `793a060` | Pending |
 | 3B (other screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -166,6 +166,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v89 | 2026-12-24 | One accent: remaining purple coach surfaces (Home card, Program builder card, program interview, post-workout note) use the neutral surfaces (`develop` and staging only) |
 | gym-v88 | 2026-12-24 | Stats records follow the weekly summary; coach weekly sets match Stats for new users; search labels and "pull" match fixed; 5.4 KB unused CSS removed; larger search tap targets (`develop` and staging only) |
 | gym-v87 | 2026-12-24 | Stats period switch, estimated-max trend, totals and records; Profile tiles, settings list, sync and backup status; Coach today's call with facts, neutral styling (`develop` and staging only) |
 | gym-v86 | 2026-12-24 | Recovery map: state colours with words, counts, estimate note, muscle selection from the figure or a keyboard-accessible list (`develop` and staging only) |
@@ -300,6 +301,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B step 8 | js/app.js | `prsWin` from `weekRep`; record note; `coSets` average over covered history; search label filter; whole-word "pull"/"hang" rules |
 | 3B step 8 | js/i18n.js, js/i18n-ru.js | `stRecP`; coach set insights name the period |
 | 3B step 8 | css/app.css | 79 unused selectors / 66 rules removed (T5); search tap area; record note |
-| 3B step 8 | sw.js | gym-v88 |
+| 3B step 8 | sw.js | gym-v88, gym-v89 |
+| 3B step 8 | css/app.css | gym-v89: purple coach surfaces moved to the neutral surfaces and one accent |
 | 3B step 8 | tests/baseline.js | `qaRecordRules`, `qaCoachSets`, `qaSearchResults`, `a11yScreens` |
 | 3B step 8 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md, tests/README.md | Sections 17 and 18 |

@@ -2639,3 +2639,18 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
    ========================================================================== */
 .xsr .xsnm{padding-block:10px;margin-block:-10px}
 .strecp{margin:-2px 0 6px}
+/* Phase 3B · step 8 · one accent: the remaining purple coach surfaces (coach avatar and card on Home, builder card on
+   Program, the program interview, the post-workout note) use the neutral surfaces and the single accent */
+.coav,.cwic{background:var(--hx-s2);box-shadow:none}
+.coav svg,.cwic svg{stroke:var(--hx-acc-ink)}
+.cocta,.cwcta{background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.cocta .colab,html[data-theme=light] .cocta .colab{color:var(--hx-acc-ink)}
+@media(prefers-color-scheme:light){html:not([data-theme=dark]) .cocta .colab{color:var(--hx-acc-ink)}}
+.coafter,.cwtip{background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.cwprog i.done{background:var(--hx-acc)}
+.cwprog i.on{background:var(--hx-acc);box-shadow:none}
+.cwopt[aria-pressed=true]{background:var(--hx-s1);box-shadow:inset 0 0 0 2px var(--hx-acc)}
+.cwsum{background:var(--hx-s1);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.cwdays .pgdw,html[data-theme=light] .cwdays .pgdw{background:var(--hx-s2);color:var(--hx-acc-ink)}
+@media(prefers-color-scheme:light){html:not([data-theme=dark]) .cwdays .pgdw{color:var(--hx-acc-ink)}}
+.coplan em.k-new{color:var(--hx-ink);background:var(--hx-s2)}
