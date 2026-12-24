@@ -31,7 +31,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B QA correction 1 | Readiness status contradicted muscle recovery (ChatGPT QA on staging gym-v77) | Fixed on `develop` (gym-v78), staging updated, waiting for review | `checkpoint/phase3b-qa1-start` = `cb220d2` (before), `checkpoint/phase3b-qa1-fix` (after) | Pending |
 | 3B step 4 | Active workout redesign: current-set card, steppers, Done set dock | Complete on `develop` (gym-v79), staging updated, waiting for QA | `checkpoint/phase3b-step4-start` = `36a1f90` (before), `checkpoint/phase3b-step4` (after) | Pending |
 | 3B QA-2/QA-3 | Stale chip/volume after editing a done set; rest timer over the controls on short phones | Complete on `develop` (gym-v80), staging updated, waiting for QA | `checkpoint/phase3b-qa23-start` = `df9a5d2` (before), `checkpoint/phase3b-qa23` (after) | Pending |
-| 3B step 5 | Home and Program redesign; Home suggestion respects muscle recovery | Complete on `develop` (gym-v82), staging updated, waiting for QA | `checkpoint/phase3b-step5-start` = `76328bd`; `checkpoint/phase3b-step5a` = `786260d` (Home); `checkpoint/phase3b-step5b` = `37b8e3e` (Program) | Pending |
+| 3B step 5 | Home and Program redesign; Home suggestion respects muscle recovery | QA of gym-v82 found QA-4/QA-5; fixed in gym-v83 on `develop`, staging updated, waiting for QA | `checkpoint/phase3b-step5-start` = `76328bd`; `checkpoint/phase3b-step5a` = `786260d` (Home); `checkpoint/phase3b-step5b` = `37b8e3e` (Program) | Pending |
+| 3B QA-4/QA-5 | Builder heading showed raw code; unrelated workout shown as planned-day completion | Fixed on `develop` (gym-v83), waiting for QA | `checkpoint/phase3b-qa45-start` = `74834d5`; `checkpoint/phase3b-qa45` = `0945701` | Pending |
 | 3B (other screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -62,6 +63,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
     3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
 
 ## Test results
+
+Phase 3B QA-4/QA-5 (gym-v83): `tests/baseline.js` **37/37 PASS** (35 existing + `noRawCode`, `programDayStatus`); dock 16/16; components 0 problems; layout 126 shots, 0 problems. Details: `docs/AUDIT_PHASE3B.md` section 13.
 
 Phase 3B step 5, Home and Program (gym-v82): `tests/baseline.js` **35/35 PASS** (32 existing + `homeRecoverySuggestion`, `homeLayout`, `programScreen`); dock 16/16; components 0 problems; layout 126 shots, 0 problems (new `plan` screen). Details: `docs/AUDIT_PHASE3B.md` section 12.
 
@@ -150,6 +153,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v83 | 2026-12-24 | QA-4: builder heading shows "Your program" again (duplicate text key); QA-5: a planned day is done only when the workout matches it, otherwise "Workout logged today"; coach heading follows (`develop` and staging only) |
 | gym-v82 | 2026-12-24 | Program redesign: week card with the lighter week, 7-day strip, A/B view, day cards with Start on today (`develop` and staging only) |
 | gym-v81 | 2026-12-24 | Home redesign; with no program or weekly plan, Home no longer suggests repeating a session whose muscles are still recovering (`develop` and staging only) |
 | gym-v80 | 2026-12-24 | QA fixes on `develop` and staging only: editing a done set updates its chip, header volume and PR badge at once; rest timer no longer covers the workout controls on short phones |
@@ -260,3 +264,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B step 5 | css/app.css, sw.js | Home and Program styles; gym-v81, gym-v82 |
 | 3B step 5 | tests/baseline.js, tests/layout.js, tests/README.md | `homeRecoverySuggestion`, `homeLayout`, `programScreen`; `plan` layout screen |
 | 3B step 5 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Documentation |
+| 3B QA-4/QA-5 | js/app.js | Builder note key; `dayState()` matches workouts to planned days |
+| 3B QA-4/QA-5 | js/i18n.js, js/i18n-ru.js | `pgPrevNote`, `pgLogged`, `pgLoggedT`, coach heading; duplicate keys removed |
+| 3B QA-4/QA-5 | css/app.css, sw.js | Logged marker and label; gym-v83 |
+| 3B QA-4/QA-5 | tests/baseline.js, tests/README.md | `noRawCode`, `programDayStatus` |

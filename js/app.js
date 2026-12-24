@@ -766,11 +766,16 @@ function pgIsOpen(i){if(Array.isArray(pgOpen)&&pgOpen.length<=7&&pgOpen.every(x=
 let pgVw=null;
 function viewPlan(){if(!prog)return `<h2>${T.tabPg}</h2>${pgCard()}<p class="note pgempty">${T.pgTabEmpty}</p>`;
   const cv=pgVar(),v=pgVw&&pgVw!==cv?pgVw:cv,now_=v===cv,today=new Date().getDay(),n=progWeekN(),dlOn=prog.dl!==false,b0=Math.floor((n-1)/4)*4,ws=weekStart(Date.now());
-  const doneOn=dw=>dw<=today&&hist.some(w=>w.start>=ws&&new Date(w.start).getDay()===dw);
+  /* QA-5: a planned day counts as done only when a workout logged on that weekday this week contains at least half of
+     that day's planned exercises (with done sets); any other workout that day is shown as "workout logged", not as done.
+     Workouts carry no link to a program day, so matching is by content. 2 = done, 1 = other workout logged, 0 = none. */
+  const dayState=d=>{if(d.dow>today)return 0;const W=hist.filter(w=>w.start>=ws&&new Date(w.start).getDay()===d.dow);if(!W.length)return 0;
+    const plan=d[cv].map(x=>x.n),need=Math.max(1,Math.ceil(plan.length/2));
+    return W.some(w=>plan.filter(n=>w.ex.some(e=>e.name===n&&doneSets(e).length)).length>=need)?2:1};
   const seg=[1,2,3,4].map(k=>{const wn=b0+k;return `<i class="${wn<n?'past':wn===n?'now':''}${dlOn&&wn%4===0?' dl':''}"></i>`}).join('');
   const meta=L=>{const st_=L.reduce((a,x)=>a+(+x.s||3),0);return [T.hxEx(L.length),T.hxSets(st_),T.hxMin(Math.round(st_*2.6))].join(' · ')};
   const strip=[0,1,2,3,4,5,6].map(k=>{const i=prog.days.findIndex(d=>d.dow===k),d=prog.days[i];
-    return `<li><button class="pgs${k===today?' tdy':''}${i<0?' off':''}" ${i<0?'disabled':`data-act="pgJump" data-i="${i}"`} aria-label="${esc(dayName(k))}${d?' · '+T.split[d.t]:''}${d&&doneOn(k)?' · '+T.pgDoneWk:''}"><b>${esc(new Date(2026,0,4+k).toLocaleDateString(loc(),{weekday:lang==='he'?'narrow':'short'}))}</b><i class="${d?doneOn(k)?'ok':'on':''}" aria-hidden="true"></i></button></li>`}).join('');
+    return `<li><button class="pgs${k===today?' tdy':''}${i<0?' off':''}" ${i<0?'disabled':`data-act="pgJump" data-i="${i}"`} aria-label="${esc(dayName(k))}${d?' · '+T.split[d.t]:''}${d&&dayState(d)===2?' · '+T.pgDoneWk:d&&dayState(d)===1?' · '+(k===today?T.pgLoggedT:T.pgLogged):''}"><b>${esc(new Date(2026,0,4+k).toLocaleDateString(loc(),{weekday:lang==='he'?'narrow':'short'}))}</b><i class="${d?['on','lg','ok'][dayState(d)]:''}" aria-hidden="true"></i></button></li>`}).join('');
   return `<div class="pghx"><div><h2>${T.tabPg}</h2><p>${T.splitN[prog.split]} · ${T.pgDaysN(prog.days.length)}</p><small>${T.lvls[prog.lvl]} · ${T.goals[prog.goal]}</small></div></div>
   <section class="hx-card pgwk"><div class="pgwkh"><b>${T.pgWk(n)}${isDeload()?` · ${T.dlOn}`:''}</b>${dlOn&&!isDeload()?`<small>${T.pgLightAt(b0+4)}</small>`:''}</div>
    <div class="pgseg" aria-hidden="true">${seg}</div>
@@ -778,8 +783,8 @@ function viewPlan(){if(!prog)return `<h2>${T.tabPg}</h2>${pgCard()}<p class="not
    <div class="pgbtns"><button class="hx-btn hx-btn--secondary" data-act="coachPlan">${T.cwBtnShort}</button><button class="hx-btn hx-btn--secondary" data-act="pgNew" data-l="${prog.lvl}">${T.pgRebuild}</button></div></section>
   <ol class="pgstrip">${strip}</ol>
   <div class="hx-seg pgab" role="group" aria-label="${T.pgThisWeek(cv)}">${['A','B'].map(x=>`<button id="pgvw-${x}" data-act="pgVw" data-v="${x}" aria-pressed="${v===x}">${T.pgWeek(x)}${x===cv?`<i class="pgcur" aria-hidden="true"></i><span class="vh"> · ${T.pgThisWk}</span>`:''}</button>`).join('')}</div>
-  ${now_?'':`<p class="note pgprev">${T.pgPreview(T.pgWeek(v),T.pgWeek(cv))}</p>`}
-  <div class="pgfull">${prog.days.map((d,i)=>{const t=d.dow===today,op=pgIsOpen(i),dn=doneOn(d.dow);return `<section class="pgday hx-card${t?' tdy':''}${op?' open':''}" id="pgd-${i}"><div class="pgdh"><button class="pghd" data-act="pgFold" data-i="${i}" aria-expanded="${op}" aria-controls="pgb-${i}"><span class="pgdw">${esc(dayName(d.dow))}</span><span class="pghm"><b>${T.split[d.t]}${t?` <em class="pgtd">${T.pgToday}</em>`:''}</b><small>${meta(d[v])}</small></span>${dn?`<i class="pgok" role="img" aria-label="${T.pgDoneWk}"></i>`:''}<i class="hx-chev" aria-hidden="true"></i></button>${t&&now_?`<button class="hx-btn hx-btn--primary pgst" data-act="pgStart" data-i="${i}">${T.hxStart}</button>`:''}</div>
+  ${now_?'':`<p class="note pgprev">${T.pgPrevNote(T.pgWeek(v),T.pgWeek(cv))}</p>`}
+  <div class="pgfull">${prog.days.map((d,i)=>{const t=d.dow===today,op=pgIsOpen(i),ds=dayState(d);return `<section class="pgday hx-card${t?' tdy':''}${op?' open':''}" id="pgd-${i}"><div class="pgdh"><button class="pghd" data-act="pgFold" data-i="${i}" aria-expanded="${op}" aria-controls="pgb-${i}"><span class="pgdw">${esc(dayName(d.dow))}</span><span class="pghm"><b>${T.split[d.t]}${t?` <em class="pgtd">${T.pgToday}</em>`:''}</b><small>${meta(d[v])}</small>${ds===1?`<small class="pglog">${t?T.pgLoggedT:T.pgLogged}</small>`:''}</span>${ds===2?`<i class="pgok" role="img" aria-label="${T.pgDoneWk}"></i>`:''}<i class="hx-chev" aria-hidden="true"></i></button>${t&&now_?`<button class="hx-btn hx-btn--primary pgst" data-act="pgStart" data-i="${i}">${T.hxStart}</button>`:''}</div>
    ${op?`<div id="pgb-${i}"><ol class="pexl">${d[v].map((x,k)=>exRow(x,now_?`<button class="icon swap" data-act="pgSwap" data-i="${i}" data-k="${k}" data-from="tab" aria-label="${T.pgSwap}"></button>`:'')).join('')}</ol>
    ${now_?`<button class="${t?'pri':'ghost'} pgstart" data-act="pgStart" data-i="${i}">${T.pgStart}</button>`:''}</div>`:''}</section>`}).join('')}</div>
   <p class="note">${T.pgFromYou}</p>

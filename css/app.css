@@ -2437,3 +2437,8 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
 .pgst{flex:none;min-height:var(--hx-tap);padding:0 16px}
 @media(max-width:380px){.pgday .pghd{gap:8px}.pgday .pgdw{min-width:30px}.pgst{padding:0 12px}}
 [dir=rtl] .pgday .pghd .hx-chev{transform:rotate(-135deg)}[dir=rtl] .pgday.open .pghd .hx-chev{transform:rotate(45deg)}
+/* QA-5: "workout logged" (another workout that day) looks different from "done" (the planned session) */
+.pgs i.lg{width:8px;height:8px;background:transparent;border:1.5px solid var(--hx-mu)}
+.pgs.tdy i.lg{border-color:var(--hx-on-acc)}
+.pghm .pglog{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:4px;padding:2px 8px;border-radius:var(--hx-r-chip);background:var(--hx-s2);color:var(--hx-mu);font-weight:600}
+.pghm .pglog::before{content:'';width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:none}
