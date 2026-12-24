@@ -247,14 +247,18 @@ function gsCard(S){if(ls.get('gym.gsx',0))return'';const st3=[[profOk(),T.gsProf
   return `<section class="gscard"><div class="gsh"><div><b>${T.gsH}</b><small>${T.gsN(n,3)}</small></div><button class="icon x" data-act="gsHide" aria-label="${T.close}">✕</button></div>
    <div class="gsbar"><i style="width:${n/3*100}%"></i></div>
    <ol class="gsl">${st3.map(([ok,b,sm,act],i)=>`<li><button ${ok?'class="ok" tabindex="-1" aria-disabled="true"':act}><span class="gsn">${ok?'✓':i+1}</span><span><b>${b}</b><small>${sm}</small></span>${ok?'':'<i class="lchev" aria-hidden="true"></i>'}</button></li>`).join('')}</ol></section>`}
+/* first steps on one line: progress and the next step (Phase 3B step 5); the full card is gone, the steps are the same */
+function gsLine(S){if(ls.get('gym.gsx',0))return'';const st3=[[profOk(),T.gsProf,'data-act="navGo" data-go="nutri"'],[!!prog,T.gsProg,'data-act="coachPlan"'],[hist.length>0,T.gsWk,S.act]];
+  const n=st3.filter(x=>x[0]).length;if(n===3)return'';const nx=st3.find(x=>!x[0]);
+  return `<div class="hxline gsline"><button ${nx[2]}><span class="gsn">${n}/3</span><span><b>${T.gsH}</b><small>${nx[1]}</small></span><i class="lchev" aria-hidden="true"></i></button><button class="x" data-act="gsHide" aria-label="${T.close}">✕</button></div>`}
 function viewStart(){
   const now=Date.now(),wk=hist.filter(w=>w.start>=weekStart(now)).length,last7=hist.filter(w=>w.start>now-7*DAY),last=hist[0];
   const card=(title,exs,attrs,extra)=>`<div class="rt">${heatFig(loadOf(exs),'rf')}<button class="rtb" ${attrs}><b>${esc(title)}</b><span>${exs.map(x=>esc(nm(x))).join(' · ')}</span></button>${extra}</div>`;
   const S=sessInfo();
-  return `<h2 class="vh">${T.today}</h2>${syBanner()}${gsCard(S)}${dash(S,wk)}
-  <section class="hero"><div>${mapCard(last7)}</div>
-  <div class="hside"><p class="eyebrow">${esc(fmtD(now))}</p>
-   ${(()=>{const dl=dlCard();return (dl&&coBrief().k==='dl'?dl:coCard()+dl)+histBtn()+qGrid()})()}${wkBanner()}${phBanner()}
+  return `<h2 class="vh">${T.today}</h2>${dash(S,wk)}
+  <section class="hero" id="hxmap"><div>${mapCard(last7)}</div>
+  <div class="hside">
+   ${histBtn()+qGrid()}
    <div class="qrow">${last&&!/repeat/.test(S.act)?`<button class="ghost" data-act="repeat" data-id="${esc(last.id)}"><b>${T.repeatBtn}</b><span>${esc(nm(last.name))} · ${esc(fmtS(last.start))}</span></button>`:''}${/blank/.test(S.act)?'':`<button class="ghost" data-act="blank" hidden><b>${T.blank}</b><span>${T.blankSub}</span></button>`}</div></div></section>
   <h3>${T.myRoutines}</h3>
   ${routines.length?`<div class="routines">${routines.map(r=>card(nm(r.name),r.ex,`data-act="ur" data-id="${esc(r.id)}"`,`<button class="x" data-act="urDel" data-id="${esc(r.id)}" aria-label="${T.del}">✕</button>`)).join('')}</div>`:`<p class="sub">${T.noRoutines}</p>`}
@@ -262,13 +266,24 @@ function viewStart(){
   <div class="routines">${ROUT.map((r,i)=>card(nm(r.n),r.ex,`data-act="rt" data-i="${i}"`,'')).join('')}</div>`;
 }
 /* ---------- dashboard (home top) ---------- */
+/* the least recovered main muscle of a list of exercises: {k,v} (v in %) */
+function sessScore(ex,r){const ks=[...new Set(ex.flatMap(n=>MUS[n]?.[0]||[]))].filter(k=>r[k]!=null);if(!ks.length)return null;const k=ks.reduce((a,b)=>r[b]<r[a]?b:a);return{k,v:r[k]}}
 function sessInfo(){const dow=new Date().getDay(),pd=prog?prog.days.findIndex(d=>d.dow===dow):-1;
-  if(pd>=0){const d=prog.days[pd],L=d[pgVar()];return{t:T.split[d.t],sub:T.pgWeek(pgVar())+(isDeload()?' · '+T.dlOn:''),ex:L.map(x=>x.n),sets:L.reduce((a,x)=>a+(+x.s||3),0),act:`data-act="pgStart" data-i="${pd}"`,alt:`data-act="pgDay" data-i="${pd}"`,altL:T.pgOpen}}
+  if(pd>=0){const d=prog.days[pd],L=d[pgVar()],sc=sessScore(L.map(x=>x.n),recovery().r);return{t:T.split[d.t],sub:T.pgWeek(pgVar())+(isDeload()?' · '+T.dlOn:''),ex:L.map(x=>x.n),sets:L.reduce((a,x)=>a+(+x.s||3),0),act:`data-act="pgStart" data-i="${pd}"`,alt:`data-act="pgDay" data-i="${pd}"`,altL:T.pgOpen,note:sc&&sc.v<60?T.recWarn(esc(mn(sc.k)),sc.v):''}}
   const tg=(st.plan[dow]||[]).filter(g=>LIB[g]);
   if(tg.length){const per=tg.length>1?3:5,ex=tg.flatMap(g=>LIB[g].slice(0,per)),r=recovery().r,tired=tg.filter(g=>MUS[g]).map(g=>[g,grpReady(r,g)]).sort((a,b)=>a[1]-b[1])[0];
     return{t:tg.map(g=>nm(g)).join(' + '),sub:'',ex,sets:ex.length*3,act:'data-act="startToday"',alt:'data-act="tab" data-t="lib"',altL:T.editPlan,warn:tired&&tired[1]<60?T.recWarn(esc(nm(tired[0])),tired[1]):''}}
   const last=hist[0];
-  if(last){const ex=last.ex.map(e=>e.name);return{t:nm(last.name),sub:T.repeat,ex,sets:last.ex.reduce((a,e)=>a+doneSets(e).length,0)||ex.length*3,act:`data-act="repeat" data-id="${esc(last.id)}"`,alt:'data-act="tab" data-t="lib"',altL:T.editPlan}}
+  if(last){const ex=last.ex.map(e=>e.name),rep={t:nm(last.name),sub:T.repeat,ex,sets:last.ex.reduce((a,e)=>a+doneSets(e).length,0)||ex.length*3,act:`data-act="repeat" data-id="${esc(last.id)}"`,alt:'data-act="tab" data-t="lib"',altL:T.editPlan};
+    /* no program day and no weekly plan: do not suggest repeating a session whose muscles are still recovering.
+       Suggest the freshest of the user's routines and the ready routines instead; repeating stays one tap away. */
+    const r=recovery().r,s0=sessScore(ex,r);
+    if(s0&&s0.v<90){const key=a=>[...a].sort().join('|'),same=key(ex);
+      const best=[...routines.map(x=>({n:x.name,ex:x.ex,act:`data-act="ur" data-id="${esc(x.id)}"`})),...ROUT.map((x,i)=>({n:x.n,ex:x.ex,act:`data-act="rt" data-i="${i}"`}))]
+        .filter(c=>c.ex.length&&key(c.ex)!==same).map(c=>({...c,s:sessScore(c.ex,r)})).filter(c=>c.s).sort((a,b)=>b.s.v-a.s.v)[0];
+      if(best&&best.s.v>=60&&best.s.v>s0.v)return{t:nm(best.n),sub:T.hxFresh,ex:best.ex,sets:best.ex.length*3,act:best.act,alt:`data-act="repeat" data-id="${esc(last.id)}"`,altL:T.hxRepAlt(esc(nm(last.name))),note:T.hxFreshWhy(esc(mn(s0.k)),s0.v),fresh:1};
+      if(s0.v<60)rep.note=T.recWarn(esc(mn(s0.k)),s0.v)}
+    return rep}
   return{t:T.hFree,sub:T.todayRest,ex:[],sets:0,act:'data-act="blank"'}}
 const smooth=pts=>pts.map((p,i)=>{if(!i)return`M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;const a=pts[i-2]||pts[i-1],b=pts[i-1],c=p,d=pts[i+1]||p;
   return`C${(b[0]+(c[0]-a[0])/6).toFixed(1)} ${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(d[0]-b[0])/6).toFixed(1)} ${(c[1]-(d[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`}).join('');
@@ -293,22 +308,29 @@ function dash(S,wk){
   const tgt=prog?prog.days.reduce((a,d)=>a+d[pgVar()].reduce((b,x)=>b+(+x.s||3),0),0):goal*16;
   const wkc=[6,5,4,3,2,1].map(i=>{const a=weekStart(ws0-i*7*DAY+DAY*3);return hist.filter(w=>weekStart(w.start)===a).length});
   const cons=Math.round(100*wkc.slice(2).reduce((a,c)=>a+Math.min(c,goal),0)/(goal*4)),cs=spark(wkc,110,44,4);
-  return `<section class="dash">
-  <div class="gcard ready"><div class="rdtx"><span class="glab">${T.hReady}</span><b class="rdn" dir="ltr">${nd?'–':avg}</b><span class="rdst">${nd?T.hRdNone:T.hRdSt[lv]}</span>
-    <small>${last?T.hLast(days):T.hNoLast}</small>${nd?'':`<small>${T.hMus(rd,ks.length)}</small>`}</div>${glowRing(nd?0:avg/100)}
-    <p class="rdft">${nd?T.hRdNoneTip:T.hRdTip[lv]}</p></div>
-  <div class="gcard sess"><span class="glab2">${T.hSess}${S.sub?` · ${esc(S.sub)}`:''}</span><b class="sst">${esc(S.t)}</b>
-    ${S.warn?`<p class="rwarn">${S.warn}</p>`:''}
-    <div class="sbody"><div class="obars"><span class="glab">${T.hOut}</span>
-      ${bar(T.hVol,est?`<bdi>${nW(est,0)}</bdi> ${T.kg}`:'—',est/vmax)}${bar(T.hSets,S.sets||'—',S.sets/30)}${bar(T.hDur,dur?`<bdi>${dur}</bdi> ${T.min}`:'—',dur/90)}</div>
-    <svg class="schart${sp.empty?' empty':''}" viewBox="0 0 150 96" role="img" aria-label="${T.hTrend}"><defs><linearGradient id="sgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1EA7FF" stop-opacity=".3"/><stop offset="1" stop-color="#1EA7FF" stop-opacity="0"/></linearGradient></defs>
-      ${[1,2,3,4,5,6].map(i=>`<line x1="${(i*150/7).toFixed(1)}" y1="4" x2="${(i*150/7).toFixed(1)}" y2="96" class="sgl"/>`).join('')}<path d="${sp.area}" fill="url(#sgf)"/><path d="${sp.d}" class="sln"/></svg></div>
-    ${S.ex.length?`<p class="sexl">${S.ex.slice(0,6).map(n=>esc(nm(n))).join(' · ')}${S.ex.length>6?' …':''}</p>`:''}
-    ${S.alt?`<button class="slink" ${S.alt}>${S.altL}</button>`:''}</div>
-  <div class="mets"><div class="gcard met"><span class="glab2">${T.hLoad}</span><b class="mv"><bdi>${wsets}</bdi><small> / <bdi>${tgt}</bdi></small></b><span class="mu">${T.hSets}</span>
-    <i class="mtrk"><em style="width:${Math.round(Math.min(1,wsets/Math.max(1,tgt))*100)}%"></em></i></div>
-   <div class="gcard met"><span class="glab2">${T.hCons}</span><b class="mv"><bdi>${cons}%</bdi></b><span class="mu">${T.hConsP}</span>
-    <svg class="mcurve" viewBox="0 0 110 44" aria-hidden="true"><path d="${cs.d}"/><circle cx="${cs.L[0].toFixed(1)}" cy="${cs.L[1].toFixed(1)}" r="3.6"/></svg></div></div>
+  /* Phase 3B step 5: greeting, notices on one line each, today card with readiness, three key numbers, recovery summary, coach line */
+  const hr=new Date().getHours(),who=(prof?.name||'').trim(),pw=hist.filter(w=>w.start>=weekStart(ws0-1)&&w.start<ws0),cv=hist.filter(w=>w.start>=ws0).reduce((a,w)=>a+vol(w),0),pv=pw.reduce((a,w)=>a+vol(w),0);
+  const dv=pv?Math.round((cv/pv-1)*100):null,wgoal=prog?prog.days.length:goal,sk=streak();
+  const gs=Object.keys(LIB).filter(g=>MUS[g]&&g!=='בטן').map(g=>[g,grpReady(r,g)]),sg=new Set(S.ex.flatMap(n=>Object.keys(LIB).filter(g=>MUS[g]&&MUS[n]&&MUS[g][0].some(k=>MUS[n][0].includes(k)))));
+  const rows=gs.sort((a,b)=>(sg.has(b[0])-sg.has(a[0]))||a[1]-b[1]).slice(0,3);
+  const dl=dlCard(),co=dl&&coBrief().k==='dl'?dl:coCard()+dl;
+  const notes=[syBanner(),gsLine(S),wkBanner(),phBanner()].filter(Boolean).join('');
+  const meta=[S.ex.length?T.hxEx(S.ex.length):'',S.sets?T.hxSets(S.sets):'',dur?T.hxMin(dur):''].filter(Boolean).join(' · ');
+  const num=(v,l)=>`<div class="hxnum"><b dir="ltr">${v}</b><span>${l}</span></div>`;
+  return `<section class="dash hxhome">
+  <div class="hxgreet"><small>${esc(fmtD(Date.now()))}</small><h2 class="hxhi">${T.coHi[hr<12?0:hr<18?1:2]}${who?`, <bdi>${esc(who)}</bdi>`:''}</h2></div>
+  ${notes?`<div class="hxnotes">${notes}</div>`:''}
+  <div class="hx-card hx-card--hero hxtoday">
+   <div class="hxtd"><span class="hxey">${T.hxToday}${S.sub?` · ${esc(S.sub)}`:''}</span><b class="sst">${esc(S.t)}</b>${meta?`<p class="hxmeta">${meta}</p>`:''}
+    ${S.ex.length?`<ul class="hxex">${S.ex.slice(0,3).map(n=>`<li>${esc(nm(n))}</li>`).join('')}${S.ex.length>3?`<li class="more">${T.hxMore(S.ex.length-3)}</li>`:''}</ul>`:''}</div>
+   <div class="hxring" role="img" aria-label="${T.hReady} ${nd?'–':avg}"><div class="hxrg">${glowRing(nd?0:avg/100)}<b class="rdn" dir="ltr">${nd?'–':avg}</b></div><span class="rdst">${nd?T.hRdNone:T.hRdSt[lv]}</span></div>
+   ${S.warn||S.note?`<p class="rwarn">${S.warn||S.note}</p>`:''}
+   ${S.alt?`<button class="slink" ${S.alt}>${S.altL}</button>`:''}</div>
+  <div class="hxnums">${num(sk,T.hxStreak)}${num(`${wk}/${wgoal}`,T.hxWeek)}${num(dv==null?'—':(dv>0?'+':'')+dv+'%',T.hxVol)}</div>
+  <div class="hx-card hxrec"><div class="hxrh"><b>${T.hxRec}</b><button class="slink" data-act="hxMap">${T.hxMap}</button></div>
+   ${nd?'':`<ul class="hxbars">${rows.map(([g,v])=>`<li><span>${esc(nm(g))}</span><i><em style="width:${Math.max(4,v)}%;background:${recCol(v)}"></em></i><b>${T.recPct(v)}</b></li>`).join('')}</ul>`}
+   <p class="rdft">${nd?T.hRdNoneTip:T.hRdTip[lv]}</p><small class="hxlast">${last?T.hLast(days):T.hNoLast}${nd?'':` · ${T.hMus(rd,ks.length)}`}</small></div>
+  <div class="hxco">${co}</div>
   <button class="gocta" ${S.act}><i class="tmark" aria-hidden="true"></i>${T.hGo}</button>
   </section>`}
 function ringCard(wk,stk,v7){
@@ -740,13 +762,26 @@ function pgCard(inTab){
 let pgOpen=ls.get('gym.pgopen',null);
 function pgIsOpen(i){if(Array.isArray(pgOpen)&&pgOpen.length<=7&&pgOpen.every(x=>Number.isInteger(x)))return pgOpen.includes(i);
   const td=new Date().getDay(),ds=prog.days;let best=0,bd=9;ds.forEach((d,j)=>{const dd=(d.dow-td+7)%7;if(dd<bd){bd=dd;best=j}});return i===best}
+/* Phase 3B step 5: which week's exercises the Program tab shows (A or B); null = this week. View only: swaps and Start always act on this week. */
+let pgVw=null;
 function viewPlan(){if(!prog)return `<h2>${T.tabPg}</h2>${pgCard()}<p class="note pgempty">${T.pgTabEmpty}</p>`;
-  const v=pgVar(),today=new Date().getDay();
-  return `<h2>${T.tabPg}</h2>${pgCard(1)}
-  <h3 class="pgwh">${T.pgThisWeek(v)}</h3>
-  <div class="pgfull">${prog.days.map((d,i)=>{const t=d.dow===today,op=pgIsOpen(i);return `<section class="pgday${t?' tdy':''}${op?' open':''}"><button class="pghd" data-act="pgFold" data-i="${i}" aria-expanded="${op}" aria-controls="pgb-${i}">${op?'':heatFig(loadOf(d[v].map(x=>x.n)),'pgmini')}<span class="pghm"><span class="pghl"><span class="pgdw">${esc(dayName(d.dow))}</span><b>${T.split[d.t]}</b>${t?`<em class="pgtd">${T.pgToday}</em>`:''}</span>${op?'':`<small class="pgnames">${d[v].map(x=>esc(nm(x.n))).join(' · ')}</small>`}</span><small class="pgcnt">${T.pgEx(d[v].length)}</small><i class="pgchev" aria-hidden="true"></i></button>
-   ${op?`<div id="pgb-${i}"><ol class="pexl">${d[v].map((x,k)=>exRow(x,`<button class="icon swap" data-act="pgSwap" data-i="${i}" data-k="${k}" data-from="tab" aria-label="${T.pgSwap}"></button>`)).join('')}</ol>
-   <button class="${t?'pri':'ghost'} pgstart" data-act="pgStart" data-i="${i}">${T.pgStart}</button></div>`:''}</section>`}).join('')}</div>
+  const cv=pgVar(),v=pgVw&&pgVw!==cv?pgVw:cv,now_=v===cv,today=new Date().getDay(),n=progWeekN(),dlOn=prog.dl!==false,b0=Math.floor((n-1)/4)*4,ws=weekStart(Date.now());
+  const doneOn=dw=>dw<=today&&hist.some(w=>w.start>=ws&&new Date(w.start).getDay()===dw);
+  const seg=[1,2,3,4].map(k=>{const wn=b0+k;return `<i class="${wn<n?'past':wn===n?'now':''}${dlOn&&wn%4===0?' dl':''}"></i>`}).join('');
+  const meta=L=>{const st_=L.reduce((a,x)=>a+(+x.s||3),0);return [T.hxEx(L.length),T.hxSets(st_),T.hxMin(Math.round(st_*2.6))].join(' · ')};
+  const strip=[0,1,2,3,4,5,6].map(k=>{const i=prog.days.findIndex(d=>d.dow===k),d=prog.days[i];
+    return `<li><button class="pgs${k===today?' tdy':''}${i<0?' off':''}" ${i<0?'disabled':`data-act="pgJump" data-i="${i}"`} aria-label="${esc(dayName(k))}${d?' · '+T.split[d.t]:''}${d&&doneOn(k)?' · '+T.pgDoneWk:''}"><b>${esc(new Date(2026,0,4+k).toLocaleDateString(loc(),{weekday:lang==='he'?'narrow':'short'}))}</b><i class="${d?doneOn(k)?'ok':'on':''}" aria-hidden="true"></i></button></li>`}).join('');
+  return `<div class="pghx"><div><h2>${T.tabPg}</h2><p>${T.splitN[prog.split]} · ${T.pgDaysN(prog.days.length)}</p><small>${T.lvls[prog.lvl]} · ${T.goals[prog.goal]}</small></div></div>
+  <section class="hx-card pgwk"><div class="pgwkh"><b>${T.pgWk(n)}${isDeload()?` · ${T.dlOn}`:''}</b>${dlOn&&!isDeload()?`<small>${T.pgLightAt(b0+4)}</small>`:''}</div>
+   <div class="pgseg" aria-hidden="true">${seg}</div>
+   ${prog.coach?`<div class="pgchips"><span>${T.rnMin(prog.coach.len)}</span>${prog.coach.foc.map(i=>`<span>${T.cwFoc[i]}</span>`).join('')}<span>${T.cwEx[prog.coach.ex]}</span></div>`:''}
+   <div class="pgbtns"><button class="hx-btn hx-btn--secondary" data-act="coachPlan">${T.cwBtnShort}</button><button class="hx-btn hx-btn--secondary" data-act="pgNew" data-l="${prog.lvl}">${T.pgRebuild}</button></div></section>
+  <ol class="pgstrip">${strip}</ol>
+  <div class="hx-seg pgab" role="group" aria-label="${T.pgThisWeek(cv)}">${['A','B'].map(x=>`<button id="pgvw-${x}" data-act="pgVw" data-v="${x}" aria-pressed="${v===x}">${T.pgWeek(x)}${x===cv?`<i class="pgcur" aria-hidden="true"></i><span class="vh"> · ${T.pgThisWk}</span>`:''}</button>`).join('')}</div>
+  ${now_?'':`<p class="note pgprev">${T.pgPreview(T.pgWeek(v),T.pgWeek(cv))}</p>`}
+  <div class="pgfull">${prog.days.map((d,i)=>{const t=d.dow===today,op=pgIsOpen(i),dn=doneOn(d.dow);return `<section class="pgday hx-card${t?' tdy':''}${op?' open':''}" id="pgd-${i}"><div class="pgdh"><button class="pghd" data-act="pgFold" data-i="${i}" aria-expanded="${op}" aria-controls="pgb-${i}"><span class="pgdw">${esc(dayName(d.dow))}</span><span class="pghm"><b>${T.split[d.t]}${t?` <em class="pgtd">${T.pgToday}</em>`:''}</b><small>${meta(d[v])}</small></span>${dn?`<i class="pgok" role="img" aria-label="${T.pgDoneWk}"></i>`:''}<i class="hx-chev" aria-hidden="true"></i></button>${t&&now_?`<button class="hx-btn hx-btn--primary pgst" data-act="pgStart" data-i="${i}">${T.hxStart}</button>`:''}</div>
+   ${op?`<div id="pgb-${i}"><ol class="pexl">${d[v].map((x,k)=>exRow(x,now_?`<button class="icon swap" data-act="pgSwap" data-i="${i}" data-k="${k}" data-from="tab" aria-label="${T.pgSwap}"></button>`:'')).join('')}</ol>
+   ${now_?`<button class="${t?'pri':'ghost'} pgstart" data-act="pgStart" data-i="${i}">${T.pgStart}</button>`:''}</div>`:''}</section>`}).join('')}</div>
   <p class="note">${T.pgFromYou}</p>
   <button class="ghost pgdel" data-act="pgDel">${T.pgDel}</button>`}
 function openPgDay(i){const d=prog?.days[i];if(!d)return;const v=pgVar(),L=d[v];
@@ -2354,6 +2389,9 @@ const ACT={
   pgFold:d=>{const i=+d.i,cur_=prog.days.map((_,j)=>j).filter(pgIsOpen);pgOpen=cur_.includes(i)?cur_.filter(j=>j!==i):[...cur_,i];ls.set('gym.pgopen',pgOpen);const y=scrollY;render();scrollTo(0,y);
     requestAnimationFrame(()=>{const b=document.querySelector(`[data-act=pgFold][data-i="${i}"]`);if(b){b.focus({preventScroll:true});if(pgOpen.includes(i)){const r=b.closest('.pgday').getBoundingClientRect();if(r.bottom>innerHeight-80)b.closest('.pgday').scrollIntoView({block:'start',behavior:'smooth'})}}})},
   pgStart:d=>startProgDay(+d.i),
+  pgVw:(d,el)=>{pgVw=d.v===pgVar()?null:d.v;renderKeep(el?.id)},
+  pgJump:d=>{const i=+d.i;if(!pgIsOpen(i))ACT.pgFold({i:String(i)});requestAnimationFrame(()=>requestAnimationFrame(()=>$(`pgd-${i}`)?.scrollIntoView({block:'start',behavior:'smooth'})))},
+  hxMap:()=>$('hxmap')?.scrollIntoView({block:'start',behavior:'smooth'}),
   pgSwap:d=>{const day=prog?.days[+d.i];if(!day)return;const L=day[pgVar()],x=L[+d.k],used=new Set(L.map(y=>y.n));
     const alt=pickFor(x.k,x.c,prog.lvl,used,new Set([x.n]));if(!alt){return}L[+d.k]={...x,n:alt,...dose(x.c&&CMP(alt),prog.lvl,prog.goal)};saveProg();if(d.from!=='tab')openPgDay(+d.i);toast(T.pgSwapped);render()},
   pgDel:()=>ask(T.pgDel,T.pgDelQ,T.pgDel,()=>{prog=null;saveProg();closeM();render();toast(T.pgDeleted)}),

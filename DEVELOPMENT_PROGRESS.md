@@ -31,6 +31,7 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B QA correction 1 | Readiness status contradicted muscle recovery (ChatGPT QA on staging gym-v77) | Fixed on `develop` (gym-v78), staging updated, waiting for review | `checkpoint/phase3b-qa1-start` = `cb220d2` (before), `checkpoint/phase3b-qa1-fix` (after) | Pending |
 | 3B step 4 | Active workout redesign: current-set card, steppers, Done set dock | Complete on `develop` (gym-v79), staging updated, waiting for QA | `checkpoint/phase3b-step4-start` = `36a1f90` (before), `checkpoint/phase3b-step4` (after) | Pending |
 | 3B QA-2/QA-3 | Stale chip/volume after editing a done set; rest timer over the controls on short phones | Complete on `develop` (gym-v80), staging updated, waiting for QA | `checkpoint/phase3b-qa23-start` = `df9a5d2` (before), `checkpoint/phase3b-qa23` (after) | Pending |
+| 3B step 5 | Home and Program redesign; Home suggestion respects muscle recovery | Complete on `develop` (gym-v82), staging updated, waiting for QA | `checkpoint/phase3b-step5-start` = `76328bd`; `checkpoint/phase3b-step5a` = `786260d` (Home); `checkpoint/phase3b-step5b` = `37b8e3e` (Program) | Pending |
 | 3B (other screens), 4–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -61,6 +62,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
     3 boards. Corrected the claim that the app has no bottom tab bar on phones (it does).
 
 ## Test results
+
+Phase 3B step 5, Home and Program (gym-v82): `tests/baseline.js` **35/35 PASS** (32 existing + `homeRecoverySuggestion`, `homeLayout`, `programScreen`); dock 16/16; components 0 problems; layout 126 shots, 0 problems (new `plan` screen). Details: `docs/AUDIT_PHASE3B.md` section 12.
 
 Phase 3B QA-2/QA-3 (gym-v80): `tests/baseline.js` **32/32 PASS** (30 existing + `qaEditSync`, `qaRestTimerClear`; both fail on gym-v79); dock 16/16; components and layout 0 problems; 216/216 screenshots identical to gym-v79. Details: `docs/AUDIT_PHASE3B.md` section 11.
 
@@ -131,7 +134,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 - Phase 3B: the new tab bar and action dock still need real-device checks (safe areas, dynamic viewport height, dock above the iPhone home indicator). The `.hx-*` components are not yet used by any screen.
 - Staging: https://hyperionx-staging.github.io/ (repository `hyperionx-staging/hyperionx-staging.github.io`), a separate origin from production, with cloud sync off. Identified by its on-screen label and `/version.json`.
 - Home readiness: the big number is still the 14-muscle average, so it can stay high next to "Partial recovery" after a one-muscle workout. Changing the number would change the recovery algorithm (not requested).
-- **For the Home redesign:** Home's "repeat last workout" suggestion ignores muscle recovery (only the weekly-plan branch warns below 60%), so it can suggest repeating a session whose muscles are still recovering. Recorded in `docs/AUDIT_PHASE3B.md` section 10; not changed.
+- **Addressed in step 5 (gym-v81):** Home's "repeat last workout" suggestion now respects muscle recovery; program days and weekly plans are kept, and repeating stays one tap away. See `docs/AUDIT_PHASE3B.md` section 12.
 - Active workout: the current set appears in the card and in its exercise table (kept in sync on purpose).
 - Service worker: the Google Fonts cache is deleted on every version update, so fonts download again (minor, pre-existing).
 - T3: Git history is about 270 MB, mostly old test screenshots.
@@ -147,6 +150,8 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v82 | 2026-12-24 | Program redesign: week card with the lighter week, 7-day strip, A/B view, day cards with Start on today (`develop` and staging only) |
+| gym-v81 | 2026-12-24 | Home redesign; with no program or weekly plan, Home no longer suggests repeating a session whose muscles are still recovering (`develop` and staging only) |
 | gym-v80 | 2026-12-24 | QA fixes on `develop` and staging only: editing a done set updates its chip, header volume and PR badge at once; rest timer no longer covers the workout controls on short phones |
 | gym-v79 | 2026-12-23 | Active workout redesign on `develop` and staging only: current-set card, large steppers, Done set in the dock; Russian rest-timer overlap fixed |
 | gym-v78 | 2026-12-23 | QA correction on `develop` and staging only: Home readiness says "full recovery" only when every muscle is ready |
@@ -250,3 +255,8 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 3B QA-2/3 | css/app.css, sw.js | Lower rest timer bar on short phones; gym-v80 |
 | 3B QA-2/3 | tests/baseline.js, tests/README.md | `qaEditSync`, `qaRestTimerClear` |
 | 3B QA-2/3 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Documentation |
+| 3B step 5 | js/app.js | Home: `dash()`, `viewStart()`, `gsLine()`, `sessScore()`, recovery-aware `sessInfo()`; Program: `viewPlan()`, `pgVw`; actions `hxMap`, `pgVw`, `pgJump` |
+| 3B step 5 | js/i18n.js, js/i18n-ru.js | New `hx*` and `pg*` keys for Home and Program |
+| 3B step 5 | css/app.css, sw.js | Home and Program styles; gym-v81, gym-v82 |
+| 3B step 5 | tests/baseline.js, tests/layout.js, tests/README.md | `homeRecoverySuggestion`, `homeLayout`, `programScreen`; `plan` layout screen |
+| 3B step 5 | docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Documentation |
