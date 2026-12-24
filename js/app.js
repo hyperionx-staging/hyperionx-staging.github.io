@@ -2238,9 +2238,58 @@ function cleanProg(p){if(!p||typeof p!=='object'||!isNum(p.lvl,0,2)||!isNum(p.go
   const days=p.days.slice(0,7).map(d=>d&&isNum(d.dow,0,6)&&TPL[d.t]&&Array.isArray(d.A)&&Array.isArray(d.B)?{dow:d.dow,t:d.t,A:d.A.slice(0,12).map(item).filter(Boolean),B:d.B.slice(0,12).map(item).filter(Boolean)}:null).filter(d=>d&&d.A.length&&d.B.length);
   return days.length?{lvl:p.lvl,goal:p.goal,split:p.split,days,created:isNum(p.created,0,Date.now()+DAY)?p.created:Date.now()}:null}
 function restoreExtra(o){let n=0;{const add=cleanSt(o.stretch).filter(x=>!stLog.some(y=>y.id===x.id));if(add.length){stLog.push(...add);saveSt2();n++}}{const add=cleanCd(o.cardio).filter(x=>!cardio.some(y=>y.id===x.id));if(add.length){cardio.push(...add);saveCd();n++}}if(Array.isArray(o.meas)){const add=o.meas.slice(0,2000).map(x=>{if(!x||!x.id||!isNum(+x.t,0,Date.now()+DAY)||!x.v||typeof x.v!=='object')return null;const v={};for(const k of MSK){const c=+x.v[k];if(isNum(c,MSR[k][0],MSR[k][1]))v[k]=Math.round(c*10)/10}return Object.keys(v).length?{id:String(x.id).slice(0,40),t:+x.t,v}:null}).filter(x=>x&&!ms.some(m=>m.id===x.id));if(add.length){ms.push(...add);saveMs();n++}}const c=cleanSettings(o.settings);if(Object.keys(c).length){Object.assign(st,c);saveSt();n++}
-  const pg=cleanProg(o.program);if(pg&&o.program.dl===false)pg.dl=false;if(pg){prog=pg;saveProg();n++}
+  const pg=cleanProg(o.program);if(pg&&o.program.dl===false)pg.dl=false;if(pg&&(!prog||!(pg.created<(prog.created||0)))){prog=pg;saveProg();n++}
   if(LANGS.some(l=>l.k===o.lang)&&o.lang!==lang){lang=o.lang;ls.set('gym.lang',lang);applyLang()}
   return n}
+/* ---------- Phase 4A: backup import. The whole file is checked first; nothing is written unless it passes. ----------
+   Formats: v1 {app,v:1,hist,routines} and v2 (adds bw, settings, program, lang, meas, cardio, stretch); no v means v1.
+   Workouts are matched by id (saved workouts cannot be edited, so one id has different copies only when a backup was
+   made during the workout). For the same id: identical -> already here; the backup copy contains every completed set of
+   this device's copy and more -> the fuller copy replaces it (with its notes); same sets -> the backup's notes are taken
+   only when they extend this device's notes, else kept; this device's copy contains the backup's -> kept; neither
+   contains the other -> kept as on this device and reported, never duplicated. A workout with another id but the same
+   start is the same workout when its sets match, otherwise ambiguous and not added. The open workout's recovery copy
+   (Phase 2.1) restores as before; finishing replaces it under the same id. */
+const BK_MAX=10e6,BK_LIM={hist:20000,routines:2000,bw:20000,meas:5000,cardio:5000,stretch:5000};
+let bkBusy=false;
+function bkCheck(text){if(typeof text!=='string'||!text.trim())return{err:'bad'};if(text.length>BK_MAX)return{err:'big'};
+  let o;try{o=JSON.parse(text)}catch{return{err:'bad'}}
+  if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='gym-log'||!Array.isArray(o.hist))return{err:'bad'};
+  if(o.v!=null&&!(o.v===1||o.v===2))return{err:o.v>2?'new':'bad'};
+  for(const k of Object.keys(BK_LIM)){if(o[k]==null)continue;if(!Array.isArray(o[k]))return{err:'bad'};if(o[k].length>BK_LIM[k])return{err:'big'}}
+  for(const k of['settings','program'])if(o[k]!=null&&(typeof o[k]!=='object'||Array.isArray(o[k])))return{err:'bad'};
+  const okW=w=>w&&typeof w==='object'&&!Array.isArray(w)&&(typeof w.id==='string'||typeof w.id==='number')&&String(w.id).trim()&&isNum(+w.start,1,Date.now()+DAY)&&Array.isArray(w.ex)&&w.ex.every(e=>e&&typeof e==='object'&&Array.isArray(e.sets));
+  const bad=o.hist.filter(w=>!okW(w)).length;if(bad)return{err:'dmg',n:bad};
+  return{o}}
+const bkSk=s=>`${+s.w||0}|${+s.r||0}|${+s.f||0}`;
+/* does workout b contain everything of workout a (same start; every completed set of a, in order, under the same exercise)? */
+function bkCovers(a,b){if(+a.start!==+b.start)return false;let j=0;
+  for(const e of a.ex){const sa=doneSets(e).map(bkSk);if(!sa.length)continue;let ok=false;
+    while(j<b.ex.length){const f=b.ex[j++];if(f.name!==e.name)continue;let i=0;for(const x of doneSets(f).map(bkSk))if(i<sa.length&&x===sa[i])i++;if(i===sa.length){ok=true;break}}
+    if(!ok)return false}
+  return true}
+/* notes and name of a are empty or the start of b's (a note typed further during the workout) */
+const bkNotesIn=(a,b)=>{const pre=(x,y)=>!x||String(y||'').startsWith(x);if(!pre(a.name,b.name))return false;const m={};b.ex.forEach(f=>{if(!(f.name in m))m[f.name]=f.note||''});return a.ex.every(e=>pre(e.note,m[e.name]))};
+const bkSame=(a,b)=>JSON.stringify([a.name,a.ex.map(e=>[e.name,e.note,doneSets(e).map(bkSk)])])===JSON.stringify([b.name,b.ex.map(e=>[e.name,e.note,doneSets(e).map(bkSk)])]);
+function bkPlan(o){const r={add:[],upd:[],same:0,keep:0,conf:0},inB=new Map();
+  for(const w of o.hist.map(cleanW).filter(w=>w.ex.some(e=>e.name&&e.sets.length))){const p=inB.get(w.id);
+    if(!p){inB.set(w.id,w);continue}const pw=bkCovers(p,w),wp=bkCovers(w,p);if(pw&&(!wp||bkNotesIn(p,w)))inB.set(w.id,w);else if(!wp)r.conf++}
+  const loc=new Map(hist.map(h=>[h.id,h]));
+  for(const w of inB.values()){
+    const h=loc.get(w.id)||hist.find(x=>+x.start===+w.start&&x.id!==w.id&&bkCovers(x,w)&&bkCovers(w,x));
+    if(!h){if(hist.some(x=>+x.start===+w.start)){r.conf++;continue}r.add.push(w);continue}
+    const hc=cleanW(h),bIn=bkCovers(hc,w),hIn=bkCovers(w,hc);
+    if(bIn&&hIn){if(bkSame(hc,w)||h.id!==w.id)r.same++;else if(bkNotesIn(hc,w))r.upd.push(w);else r.keep++}
+    else if(bIn&&h.id===w.id)r.upd.push(w);else if(hIn)r.keep++;else r.conf++}
+  return r}
+async function bkImport(text){const msg=m=>{if($('bkmsg'))$('bkmsg').textContent=m};const c=bkCheck(text);
+  if(c.err){msg(c.err==='big'?T.bkBig:c.err==='new'?T.bkNewer:c.err==='dmg'?T.bkDmg(c.n):T.badBackup);return c}
+  const o=c.o,P=bkPlan(o);
+  const rs=(o.routines||[]).filter(r=>r&&r.id).map(cleanR).filter(r=>!routines.some(x=>x.id===r.id));
+  const bs=(o.bw||[]).filter(x=>x&&x.id&&+x.t&&+x.kg>0&&+x.kg<500).map(x=>({id:String(x.id).slice(0,40),t:+x.t,kg:+x.kg})).filter(x=>!bw.some(b=>b.id===x.id));
+  for(const w of[...P.add,...P.upd])await put('w',w);for(const r of rs)await put('r',r);for(const b of bs)await put('b',b);
+  const extra=restoreExtra(o);
+  msg(T.bkRes({add:P.add.length+rs.length+bs.length,upd:P.upd.length,same:P.same+P.keep,conf:P.conf,set:extra>0}));$('bk').value='';render();return P}
 /* persistent storage: ask the browser not to evict our data */
 let perState=null;
 function perBox(ok=perState,failed=false){return ok?`<p class="per ok">${T.perOk}</p>`:`<p class="per">${T.perNo}</p>${failed?`<p class="note">${T.perFail}</p>`:''}<button class="ghost sm" data-act="persist">${T.perBtn}</button>`}
@@ -2555,14 +2604,7 @@ const ACT={
   lsRetry,
   copyB:()=>{const data=bkData();bkMark();const done=m=>{$('bkmsg').textContent=m};
     try{navigator.clipboard.writeText(data).then(()=>done(T.copied),()=>{$('bk').value=data;$('bk').select();done(T.copyManual)})}catch{$('bk').value=data;$('bk').select();done(T.copyManual)}},
-  importB:async()=>{let o;try{o=JSON.parse($('bk').value)}catch{}
-    if(!o||o.app!=='gym-log'||!Array.isArray(o.hist)){$('bkmsg').textContent=T.badBackup;return}
-    const ws=o.hist.filter(w=>w&&w.id&&isFinite(+w.start)).map(cleanW).filter(w=>w.ex.some(e=>e.name&&e.sets.length)&&!hist.some(h=>h.id===w.id));
-    const rs=(Array.isArray(o.routines)?o.routines:[]).filter(r=>r&&r.id).map(cleanR).filter(r=>!routines.some(x=>x.id===r.id));
-    const bs=(Array.isArray(o.bw)?o.bw:[]).filter(x=>x&&x.id&&+x.t&&+x.kg>0&&+x.kg<500).map(x=>({id:String(x.id).slice(0,40),t:+x.t,kg:+x.kg})).filter(x=>!bw.some(b=>b.id===x.id));
-    for(const w of ws)await put('w',w);for(const r of rs)await put('r',r);for(const b of bs)await put('b',b);
-    const extra=restoreExtra(o);
-    const cnt=ws.length+rs.length+bs.length;$('bkmsg').textContent=[cnt||!extra?T.imported(cnt):'',extra?T.impSet:''].filter(Boolean).join(' ');$('bk').value='';render()}
+  importB:async()=>{if(bkBusy)return;bkBusy=true;try{await bkImport($('bk').value)}finally{bkBusy=false}}
 };
 const IN={
   ...PH_IN,
@@ -2611,8 +2653,8 @@ document.addEventListener('keydown',e=>{
 });
 addEventListener('scroll',()=>document.documentElement.classList.toggle('scrolled',scrollY>6),{passive:true});
 setInterval(()=>{const c=$('wclock');if(c&&cur)c.textContent=clock(Date.now()-cur.start);const g=$('gclk');if(g&&cur&&gmOn)g.textContent=clock(Date.now()-cur.start)},1000);
-document.addEventListener('change',e=>{if(e.target.id!=='bkf')return;const f=e.target.files?.[0];if(!f)return;if(f.size>20e6){$('bkmsg').textContent=T.badBackup;return}
-  f.text().then(t=>{$('bk').value=t;ACT.importB()}).catch(()=>{$('bkmsg').textContent=T.badBackup})});
+document.addEventListener('change',e=>{if(e.target.id!=='bkf')return;const f=e.target.files?.[0];if(!f)return;if(f.size>BK_MAX){$('bkmsg').textContent=T.bkBig;e.target.value='';return}
+  f.text().then(t=>{e.target.value='';$('bk').value=t;ACT.importB()}).catch(()=>{$('bkmsg').textContent=T.badBackup})});
 /* gym mode: swipe between sets */
 {const g=$('gym');let x0=null,y0=0;g.addEventListener('pointerdown',e=>{if(e.target.closest('input,button'))return;x0=e.clientX;y0=e.clientY});
  g.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)gmGo((dx<0)===(document.dir!=='rtl')?1:-1)});}
