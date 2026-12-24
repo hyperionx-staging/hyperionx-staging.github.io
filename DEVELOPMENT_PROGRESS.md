@@ -39,7 +39,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 3B step 8 | QA fixes (records, coach sets, search), unused CSS, final polish and accessibility | Approved for development (QA of gym-v89); production release not approved | `checkpoint/phase3b-step8-start` = `926470b`; `checkpoint/phase3b-step8` = `793a060`; `checkpoint/phase3b-step8b` = `e707242` | Approved 2026-12-24 |
 | 4A | Data integrity and backup safety: checked import, size limits, partial/full reconciliation, idempotent repeats, safe conflicts | Approved for development (QA of gym-v90) | `checkpoint/phase4a-start` = `e707242`; `checkpoint/phase4a` = `c0e572c` | Approved 2026-12-24 |
 | 4B.1 | Firebase security and cloud sync integrity: proposed least-privilege rules tested on the emulator; workout-safe sync merge; retry of failed uploads | Emulator results acknowledged by QA; not closed because of F6. Production rules not provided yet | `checkpoint/phase4b1-start` = `c0e572c`; `checkpoint/phase4b1` = `e745c5b` | Open (F6) |
-| 4B.1 follow-up | Shared-device account isolation (F6): one owner's data per workspace, others kept aside, explicit consent for data without an account | Complete on `develop` (gym-v92), staging updated (Firebase off there), waiting for QA (`docs/PHASE4B1_FIREBASE_SECURITY.md` section 9) | `checkpoint/phase4b1f-start` = `e745c5b` | Pending |
+| 4B.1 follow-up | Shared-device account isolation (F6): one owner's data per workspace, others kept aside, explicit consent for data without an account | Accepted provisionally by QA for development | `checkpoint/phase4b1f-start` = `e745c5b`; `checkpoint/phase4b1f` = `e96eacf` | Provisional |
+| 4B.1 final hardening | Storage-full fail-closed lock, switch journal and crash recovery, cross-tab write guard, photo isolation, uncertain legacy data, stale gym-v73 release and rollback plan | Complete on `develop` (gym-v93), staging updated (Firebase off there), waiting for QA (`docs/PHASE4B1_FIREBASE_SECURITY.md` section 10) | `checkpoint/phase4b1h-start` = `e96eacf` | Pending |
 | 4B.2–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -169,6 +170,7 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v93 | 2026-12-24 | Account isolation hardening: data locked in place when it cannot be put aside, switch journal with crash recovery, writes refused in a tab whose owner changed, photo images kept while another kept owner names them, warning for data synced before with another account (`develop` and staging only) |
 | gym-v92 | 2026-12-24 | Shared-device account isolation: signing out puts the account's data aside (kept, hidden), another account never receives it, data without an account is linked only by explicit choice (`develop` and staging only) |
 | gym-v91 | 2026-12-24 | Cloud sync never replaces a workout with a less complete copy (sign-in, stale copies, offline finish), keeps differing copies, and retries failed uploads (15 s to 5 min); proposed Firestore and Storage rules added (not deployed) (`develop` and staging only) |
 | gym-v90 | 2026-12-24 | Backup restore checks the whole file first (size, format, every workout) and changes nothing if it fails; a fuller copy of a workout completes a partial one; repeats and conflicts never duplicate or overwrite with older data (`develop` and staging only) |
@@ -326,3 +328,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 4B.1 follow-up | css/app.css, sw.js | Choice sheet buttons; gym-v92 |
 | 4B.1 follow-up | tests/sync.js, tests/README.md | 10 account-isolation tests; sign-in helper makes the explicit choice; `signOutStatus` follows the new sign-out behaviour |
 | 4B.1 follow-up | docs/PHASE4B1_FIREBASE_SECURITY.md, docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Section 9; blocker 12 |
+| 4B.1 hardening | js/app.js | `acctMove`/`acctFinish`/`acctResume` with the `gym.acct.txn` journal; `acctSwitch` (Web Locks, 350 ms notice); `acctStale` write guard in `ls.set`, `sySave`, `syPull`; `acctLocked` (`ls.get` reads account keys as empty, `viewLocked`), `acctLockHere`, `acctLockedAuth`; `acctLegacy` and the warning sheet; `acctPhotoRefs` in photo delete |
+| 4B.1 hardening | js/i18n.js, js/i18n-ru.js, css/app.css, sw.js | `acLock*`, `acBusy*`, `acStuck*`, `acPOther`, `acLocked`; locked card; gym-v93 |
+| 4B.1 hardening | tests/sync.js, tests/stale-client.js (new), tests/README.md | 7 new emulator tests, `acctStorageFull` rewritten for fail-closed; stale-client measurement (10 checks) |
+| 4B.1 hardening | docs/PHASE4B1_FIREBASE_SECURITY.md, docs/AUDIT_PHASE3B.md, DEVELOPMENT_PROGRESS.md | Section 10; blocker 12 |

@@ -2659,3 +2659,6 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
 .acbtns{display:flex;flex-direction:column;gap:10px;margin:14px 0 8px}
 .acbtns button{min-height:48px;width:100%}
 .acbtns .linkb{min-height:44px}
+/* final hardening · locked data */
+.aclock{text-align:start;padding:22px 18px}
+.aclock .pri{min-height:48px;width:100%;margin-top:12px}
