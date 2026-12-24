@@ -2654,3 +2654,8 @@ html .gmb.ghost{min-height:var(--hx-tap)!important;box-shadow:none!important;bac
 .cwdays .pgdw,html[data-theme=light] .cwdays .pgdw{background:var(--hx-s2);color:var(--hx-acc-ink)}
 @media(prefers-color-scheme:light){html:not([data-theme=dark]) .cwdays .pgdw{color:var(--hx-acc-ink)}}
 .coplan em.k-new{color:var(--hx-ink);background:var(--hx-s2)}
+
+/* Phase 4B.1 follow-up · data on this device (account choice) */
+.acbtns{display:flex;flex-direction:column;gap:10px;margin:14px 0 8px}
+.acbtns button{min-height:48px;width:100%}
+.acbtns .linkb{min-height:44px}

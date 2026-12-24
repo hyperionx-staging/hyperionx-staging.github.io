@@ -5,13 +5,49 @@
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));if(k in lsPend){delete lsPend[k];setTimeout(()=>lsDone())}return true}catch(e){lsFail++;lsPend[k]=v;lsErr=e&&e.name||'';setTimeout(()=>lsWarn());return false}}};
+let acctSwitching=false;/* Phase 4B.1 follow-up: true while one owner's data is put aside; no write may reach storage until the page reloads */
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){if(acctSwitching)return true;try{localStorage.setItem(k,JSON.stringify(v));if(k in lsPend){delete lsPend[k];setTimeout(()=>lsDone())}return true}catch(e){lsFail++;lsPend[k]=v;lsErr=e&&e.name||'';setTimeout(()=>lsWarn());return false}}};
 /* B1: a write that fails (storage full or blocked) is counted and shown; nothing already saved is touched, because a failed setItem leaves the old value in place */
 /* lsPend: every key whose last write failed, with the value it should hold. lsBlk: the browser refuses storage altogether.
    finPend: id of a workout whose finish could not be saved. Nothing counts as saved until lsPend is empty. */
 let lsFail=0,lsErr='',lsPend={},lsBlk=false,finPend=null;
 const lsBad=()=>lsBlk||Object.keys(lsPend).length>0;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* ---------- Phase 4B.1 follow-up: shared-device account isolation ----------
+   The normal storage keys (the workspace) always hold exactly one owner's data: one account (gym.owner = its uid) or
+   data not linked to any account (guest, no gym.owner). Every other owner's data is kept unchanged under
+   gym.acct.<owner>.<key> (guest: gym.acct.-.<key>) and is never shown, uploaded or synced until that owner signs in
+   again. Nothing is ever moved into another account without the user's explicit choice. Switching stops sync, blocks
+   writes and reloads the page, so no data of the previous owner stays in memory. Photo images stay in IndexedDB by id;
+   only the owner's photo list makes them visible. No existing key changes its format. */
+const ACCT_KEYS=['gym.hist','gym.routines','gym.bw','gym.meas','gym.cardio','gym.stretch','gym.photos','gym.settings','gym.program','gym.lang','gym.cur','gym.profile','gym.food','gym.myfood',
+  'gym.sync','gym.timer','gym.cc','gym.vbt','gym.wkSeen','gym.pgopen','gym.lastBk','gym.gsx','gym.cdK'];
+const ACCT_LISTS=['gym.hist','gym.routines','gym.bw','gym.meas','gym.cardio','gym.stretch','gym.photos'];
+const ACCT_DATA=[...ACCT_LISTS,'gym.program','gym.cur','gym.profile','gym.food','gym.myfood'];
+const acctOwner=()=>{try{return localStorage.getItem('gym.owner')||''}catch{return''}};
+const acctPre=o=>`gym.acct.${o||'-'}.`;
+const acctMeta=o=>{try{return JSON.parse(localStorage.getItem(acctPre(o)+'meta')||'null')}catch{return null}};
+/* personal data in the workspace (pre '') or in a kept owner's data; settings and language alone do not count */
+function acctHasData(pre=''){for(const k of ACCT_DATA){const v=localStorage.getItem(pre+k);if(v==null)continue;let x;try{x=JSON.parse(v)}catch{return true}
+  if(Array.isArray(x)?x.length:x&&(typeof x!=='object'||Object.keys(x).length))return true}return false}
+/* owners whose data is kept on this device: [{id, email, name, t}] (id '' = guest) */
+function acctList(){const o=[];try{for(let i=0;i<localStorage.length;i++){const m=/^gym\.acct\.([^.]+)\.meta$/.exec(localStorage.key(i)||'');if(m){const x=acctMeta(m[1]==='-'?'':m[1]);if(x)o.push({...x,id:m[1]==='-'?'':m[1]})}}}catch{}return o}
+/* keep the workspace as `from`'s data, then open `to`'s kept data (or an empty workspace). Keeping is all or nothing:
+   if storage is too full, nothing is changed and false is returned. */
+function acctMove(from,to,meta){const P=acctPre(from),Q=acctPre(to),kept=[];if(from===to||acctMeta(from))return false;const lang=localStorage.getItem('gym.lang');
+  try{for(const k of ACCT_KEYS){const v=localStorage.getItem(k);if(v!=null){localStorage.setItem(P+k,v);kept.push(k)}}localStorage.setItem(P+'meta',JSON.stringify({...(meta||{}),t:Date.now(),keys:kept}))}
+  catch{for(const k of kept)localStorage.removeItem(P+k);localStorage.removeItem(P+'meta');return false}
+  for(const k of ACCT_KEYS)localStorage.removeItem(k);
+  const back=acctMeta(to);let ok=true;
+  if(back){for(const k of back.keys||[]){const v=localStorage.getItem(Q+k);if(v==null)continue;try{localStorage.setItem(k,v);localStorage.removeItem(Q+k)}catch{ok=false}}if(ok)localStorage.removeItem(Q+'meta')}
+  try{if(localStorage.getItem('gym.lang')==null&&lang!=null)localStorage.setItem('gym.lang',lang);if(to)localStorage.setItem('gym.owner',to);else localStorage.removeItem('gym.owner')}catch{ok=false}
+  return ok}
+/* at start-up, before any data is read: an account's data must not be on screen while that account is not signed in */
+try{const o=acctOwner(),s=JSON.parse(localStorage.getItem('gym.sync')||'{}');
+  if(o&&s.uid!==o){if(acctMove(o,'',{})&&s.uid){/* a sync record of another account is not part of o's data */localStorage.removeItem(acctPre(o)+'gym.sync');const m=acctMeta(o);if(m){m.keys=m.keys.filter(k=>k!=='gym.sync');localStorage.setItem(acctPre(o)+'meta',JSON.stringify(m))}}}
+  else if(!o&&s.uid)localStorage.setItem('gym.owner',s.uid);/* signed in before this version: the data already belongs to that account */}catch{}
+/* another tab switched owner: reload so this tab never writes the previous owner's data back */
+addEventListener('storage',e=>{if(e.key==='gym.owner'||e.key===null){acctSwitching=true;location.reload()}});
 const DAY=864e5,RESTS=[30,45,60,90,120,150,180,240,300],PLATES=[25,20,15,10,5,2.5,1.25];
 const first=(...a)=>a.find(x=>x!==undefined&&x!==null&&x!=='')??'';
 
@@ -1663,20 +1699,23 @@ const SY_KV=['gym.settings','gym.program','gym.lang','gym.cur','gym.profile','gy
 const syOK=()=>!!window.HX_FB&&!inClaude;
 let sy=Object.assign({uid:'',email:'',name:'',last:'',snap:{},kvU:{},phUp:{},at:0},ls.get('gym.sync',{}));
 let syUser=null,syBusy=false,syDirty=new Set(),syT=0,syErr='',syApplying=false,syLoad=null;
-const sySave=()=>{try{localStorage.setItem('gym.sync',JSON.stringify(sy))}catch{}};
+const sySave=()=>{if(acctSwitching||syHold)return;try{localStorage.setItem('gym.sync',JSON.stringify(sy))}catch{}};
+let syHold=false;/* signed in, waiting for the user's choice about data not linked to any account: no sync */
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length.toString(36)};
 const _lsSet=ls.set.bind(ls);
 ls.set=(k,v)=>{_lsSet(k,v);if(!syApplying&&(SY_ARR[k]||SY_KV.includes(k))){syDirty.add(k);if(sy.uid){clearTimeout(syT);syT=setTimeout(syRun,1200)}}};
 let syA=null;
 function syLoadSdk(){if(!syOK())return Promise.resolve(null);return syLoad||(syLoad=new Promise((res,rej)=>{const add=s=>new Promise((r,j)=>{const e=document.createElement('script');e.src=s;e.onload=r;e.onerror=j;document.head.append(e)});
   add('js/vendor/firebase-app-compat.js').then(()=>add('js/vendor/firebase-auth-compat.js')).then(()=>{const app=firebase.apps[0]||firebase.initializeApp(window.HX_FB);const a=firebase.auth();
-    syA=a;a.onAuthStateChanged(u=>{syUser=u;if(u){const fresh=sy.uid!==u.uid;if(fresh){sy={uid:u.uid,email:u.email||'',name:u.displayName||'',last:'',snap:{},kvU:{},phUp:{},at:0}}else{sy.email=u.email||sy.email;sy.name=u.displayName||sy.name}sySave();syRun(true)}
+    syA=a;a.onAuthStateChanged(u=>{if(acctSwitching)return;syUser=u;if(u&&acctOwner()!==u.uid&&acctSignIn(u))return;
+      if(!u&&sy.uid&&acctOwner()===sy.uid){acctAway(T.acOut(bidi(sy.email||sy.name||'')));return}/* signed out elsewhere or the session ended: put this account's data aside */
+      if(u){const fresh=sy.uid!==u.uid;if(fresh){sy={uid:u.uid,email:u.email||'',name:u.displayName||'',last:'',snap:{},kvU:{},phUp:{},at:0}}else{sy.email=u.email||sy.email;sy.name=u.displayName||sy.name}sySave();syRun(true)}
       else if(sy.uid){sy.uid='';sySave()}syPaint();
       /* settings open while signing in or out: redraw it, since the manual backup section shows only when signed out */
       const card=$('sycard');if(card&&card.classList.contains('on')!==!!sy.uid&&document.querySelector('#m.on [data-act=setTheme]'))openSettings()});res(a)}).catch(e=>{syLoad=null;rej(e)})}))}
 const syBase=()=>`https://firestore.googleapis.com/v1/projects/${window.HX_FB.projectId}/databases/(default)/documents`;
 const syDoc=(c,id)=>`projects/${window.HX_FB.projectId}/databases/(default)/documents/users/${sy.uid}/${c}/${String(id).replace(/\//g,'_')}`;
-async function syFetch(path,body,method='POST'){const tok=await syUser.getIdToken();const r=await fetch(path.startsWith('http')?path:syBase()+path,{method,headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+async function syFetch(path,body,method='POST'){const u0=sy.uid,usr=syUser;if(acctSwitching||!usr)throw new Error('switch');const tok=await usr.getIdToken();if(acctSwitching||sy.uid!==u0||syUser!==usr)throw new Error('switch');const r=await fetch(path.startsWith('http')?path:syBase()+path,{method,headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
   if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status+' '+t.slice(0,160))}return r.status===204?null:r.json()}
 const syW=(id,k,j,x)=>({update:{name:syDoc('d',id),fields:{k:{stringValue:k},j:{stringValue:j},x:{booleanValue:!!x},u:{integerValue:String(Date.now())}}},updateTransforms:[{fieldPath:'s',setToServerValue:'REQUEST_TIME'}]});
 async function syCommit(writes){for(let i=0;i<writes.length;i+=400)await syFetch(':commit',{writes:writes.slice(i,i+400)})}
@@ -1687,12 +1726,12 @@ function syDiff(keys){const W=[];
       for(const id of Object.keys(old))if(!(id in now))W.push([syW(kind+'~'+id,kind,'',true),k,id,null])}
     else{const v=localStorage.getItem(k),j=v==null?'':v,h=hsh(j),old=sy.snap[k]?.v;if(old!==h)W.push([syW('kv~'+k,'kv',JSON.stringify({key:k,v:j}),v==null),k,'v',h])}}
   return W}
-async function syPush(keys){const W=syDiff(keys);if(!W.length)return 0;await syCommit(W.map(w=>w[0]));
+async function syPush(keys){if(acctSwitching)return 0;const W=syDiff(keys);if(!W.length)return 0;await syCommit(W.map(w=>w[0]));if(acctSwitching)return 0;
   for(const[,k,id,h]of W){sy.snap[k]=sy.snap[k]||{};if(h==null)delete sy.snap[k][id];else sy.snap[k][id]=h;if(!SY_ARR[k])sy.kvU[k]=Date.now()}sySave();return W.length}
 /* cloud → local */
 async function syPull(){const q={structuredQuery:{from:[{collectionId:'d'}],orderBy:[{field:{fieldPath:'s'}}]}};
   if(sy.last)q.structuredQuery.where={fieldFilter:{field:{fieldPath:'s'},op:'GREATER_THAN_OR_EQUAL',value:{timestampValue:sy.last}}};
-  const res=await syFetch(`/users/${sy.uid}:runQuery`,q);const docs=(res||[]).map(r=>r.document).filter(Boolean);if(!docs.length)return 0;
+  const res=await syFetch(`/users/${sy.uid}:runQuery`,q);if(acctSwitching)return 0;const docs=(res||[]).map(r=>r.document).filter(Boolean);if(!docs.length)return 0;
   const by={};let maxS=sy.last,n=0;
   for(const d of docs){const f=d.fields||{},k=f.k?.stringValue,j=f.j?.stringValue||'',x=!!f.x?.booleanValue,u=+(f.u?.integerValue||0),s=f.s?.timestampValue||'';if(s>maxS)maxS=s;
     const id=d.name.split('/').pop().replace(/^[a-z]+~/,'');(by[k]=by[k]||[]).push({id,j,x,u})}
@@ -1734,7 +1773,7 @@ async function syPhotos(){let n=0;for(const p of phs){if(sy.phUp[p.id])continue;
 async function syGetPhoto(id,q){if(!sy.uid||!syUser)return null;try{const d=await syFetch(`/users/${sy.uid}/p/${encodeURIComponent(id)}?mask.fieldPaths=${q==='t'?'th':'full'}`,null,'GET');const s=d?.fields?.[q==='t'?'th':'full']?.stringValue;if(!s)return null;
   const b=u2b(s),old=await PDB.get(id).catch(()=>null)||{id};old[q==='t'?'th':'full']=b;await PDB.put(old).catch(()=>{});sy.phUp[id]=1;sySave();return b}catch{return null}}
 let syFails=0;
-async function syRun(initial){if(!sy.uid||!syUser||syBusy)return;syBusy=true;syErr='';syPaint();let keys=[];
+async function syRun(initial){if(!sy.uid||!syUser||syBusy||syHold||acctSwitching)return;syBusy=true;syErr='';syPaint();let keys=[];
   try{if(initial){keys=[...Object.keys(SY_ARR),...SY_KV];await syPull();await syPush(keys);syDirty.clear()}
     else{/* workouts are uploaded only after the download, so a partial copy here never replaces a fuller one in the cloud */
       keys=[...syDirty];const h=keys.includes('gym.hist');syDirty.clear();if(h)syDirty.add('gym.hist');
@@ -1750,15 +1789,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const syAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return !t?'':m<1?T.syNow:m<60?T.syMin(m):fmtS(t)};
 function syCard(){if(!syOK())return'';
   if(sy.uid)return `<div class="sycard on" id="sycard"><div class="syh"><span class="syav">${esc((sy.name||sy.email||'?').trim()[0]?.toUpperCase()||'?')}</span><div><b>${esc(sy.name||sy.email)}</b><small id="syst">${syStatus()}</small></div></div>
-   <p class="note">${T.syOnP}</p><div class="row"><button class="ghost sm" data-act="syNow">${T.syNowB}</button><span class="sp"></span><button class="x" data-act="syOut">${T.syOut}</button></div></div>`;
+   <p class="note">${T.syOnP}</p><div class="row">${syHold?`<button class="pri sm" data-act="acChoose">${T.acChooseB}</button>`:`<button class="ghost sm" data-act="syNow">${T.syNowB}</button>`}<span class="sp"></span><button class="x" data-act="syOut">${T.syOut}</button></div></div>`;
   if(!syA)setTimeout(()=>syLoadSdk().catch(()=>{}),0);
   return `<div class="sycard" id="sycard"><div class="syh"><i class="sycl" aria-hidden="true"></i><div><b>${T.syH}</b><small>${T.syP}</small></div></div>
    <button class="sygo" data-act="syGoogle"><i class="syg" aria-hidden="true"></i>${T.syGoogle}</button>
    <details class="syem" ${syErr==='email'?'open':''}><summary>${T.syEmail}</summary><form id="syf" onsubmit="return false">
     <input type="email" id="sye" autocomplete="email" inputmode="email" placeholder="${T.syEmailPh}" required><input type="password" id="syp" autocomplete="current-password" placeholder="${T.syPassPh}" minlength="6" required>
     <div class="row"><button type="button" class="pri" data-act="syIn">${T.syIn}</button><button type="button" class="ghost" data-act="syUp">${T.syUp}</button></div><button type="button" class="linkb" data-act="syReset">${T.syReset}</button></form></details>
+   ${(k=>k.length?`<p class="note" id="ackept">${T.acKept(k.map(x=>x.email||x.name?`<bdi>${esc(x.email||x.name)}</bdi>`:'').filter(Boolean).join(', ')||'…')}</p>`:'')(acctList().filter(x=>x.id))}
    <p class="note err" id="symsg" role="status"></p></div>`}
-const syStatus=()=>syBusy?T.syBusy:syErr?(syErr==='off'?T.syOff:T.syFail):sy.at?T.syDone(syAgo(sy.at)):T.syBusy;
+const syStatus=()=>syHold?T.acHold:syBusy?T.syBusy:syErr?(syErr==='off'?T.syOff:T.syFail):sy.at?T.syDone(syAgo(sy.at)):T.syBusy;
 function syPaint(){const s=$('syst');if(s)s.textContent=syStatus();const s2=$('mesyst');if(s2)s2.textContent=syStatus();const b=document.querySelector('.sybadge');if(b){b.classList.toggle('busy',syBusy);b.classList.toggle('err',!!syErr&&!syBusy)}
   if(mOpen&&$('sycard')&&!!sy.uid!==$('sycard').classList.contains('on')){$('sycard').outerHTML=syCard()}}
 const syMsg=m=>{const e=$('symsg');if(e)e.textContent=m};
@@ -1775,7 +1815,52 @@ const SY_ACT={
   syUp:async()=>{const e=$('sye').value.trim(),p=$('syp').value;if(!e||p.length<6){syMsg(T.syFill);return}syMsg(T.syBusy);try{const a=await syLoadSdk();await a.createUserWithEmailAndPassword(e,p);syMsg('')}catch(x){syMsg(syAuthErr(x))}},
   syReset:async()=>{const e=$('sye').value.trim();if(!e){syMsg(T.syBadEmail);$('sye').focus();return}try{const a=await syLoadSdk();await a.sendPasswordResetEmail(e);syMsg(T.syResetSent)}catch(x){syMsg(syAuthErr(x))}},
   syNow:()=>syRun(),
-  syOut:()=>ask(T.syOutQ,T.syOutP,T.syOut,async()=>{try{const a=await syLoadSdk();await a.signOut()}catch{}sy={uid:'',email:'',name:'',last:'',snap:{},kvU:{},phUp:{},at:0};sySave();render()})};
+  syOut:()=>{const pend=sy.uid&&syUser?syDiff([...Object.keys(SY_ARR),...SY_KV]).length:0;
+    ask(T.syOutQ,[T.syOutP,pend?T.syOutPend(pend):'',cur?T.syOutCur:''].filter(Boolean).join(' '),T.syOut,async()=>{
+      if(!acctAway(T.acOut(bidi(sy.email||sy.name||'')),true))return;try{const a=await syLoadSdk();await a.signOut()}catch{}location.reload()})},
+  acAdd:()=>acctChoice('add'),acSep:()=>acctChoice('sep'),acCancel:()=>acctChoice('cancel'),acChoose:()=>syUser&&syHold&&acctAsk(syUser)};
+/* ---------- Phase 4B.1 follow-up: signing in and out on a shared device ---------- */
+const bidi=t=>t?'\u2068'+t+'\u2069':t;/* keeps an email in one piece inside right-to-left text */
+const acctSy=u=>({uid:u.uid,email:u.email||'',name:u.displayName||'',last:'',snap:{},kvU:{},phUp:{},at:0});
+const syEmpty=()=>({uid:'',email:'',name:'',last:'',snap:{},kvU:{},phUp:{},at:0});
+/* could not switch safely: nothing was changed; the new account is signed out again */
+function acctFail(msg){toast(msg||T.acErr);syHold=false;sy=syEmpty();syLoadSdk().then(a=>a.signOut()).catch(()=>{});syPaint();render()}
+/* keep the workspace as `from`'s data and open u's on this device (its kept data, or empty), then reload */
+function acctOpen(u,from,meta){acctSwitching=true;clearTimeout(syT);
+  if(!acctMove(from,u.uid,meta)){acctSwitching=false;acctFail();return}
+  try{if(!localStorage.getItem('gym.sync'))localStorage.setItem('gym.sync',JSON.stringify(acctSy(u)));sessionStorage.setItem('hx.acct',T.acIn(bidi(u.email||u.displayName||'')))}catch{}
+  location.reload()}
+/* the signed-in account's data is put aside (signing out, or the session ended elsewhere); data without an account opens */
+function acctAway(msg,noReload){if(lsBad()){toast(T.acSave);return false}const o=acctOwner()||sy.uid;acctSwitching=true;clearTimeout(syT);
+  if(!o||!acctMove(o,'',{email:sy.email||'',name:sy.name||''})){acctSwitching=false;toast(T.acErr);return false}
+  try{sessionStorage.setItem('hx.acct',msg)}catch{}if(!noReload)location.reload();return true}
+/* a different account than the one whose data is on screen signed in. Returns true when it took over the flow. */
+function acctSignIn(u){if(lsBad()){acctFail(T.acSave);return true}const o=acctOwner();
+  if(o){acctOpen(u,o,sy.uid===o?{email:sy.email||'',name:sy.name||''}:{});return true}/* another account's data: never transferred */
+  if(!acctHasData()){if(acctMeta(u.uid)){acctOpen(u,'',{guest:true});return true}try{localStorage.setItem('gym.owner',u.uid)}catch{acctFail();return true}return false}
+  syHold=true;sy=acctSy(u);syPaint();acctAsk(u);return true}/* data not linked to any account: only with the user's choice */
+function acctAsk(u){openM(`<h2 id="acq">${T.acQ}</h2><p class="sub">${T.acP(`<bdi>${esc(u.email||u.displayName||'')}</bdi>`)}${cur?' '+T.acCur:''}</p>
+  <div class="acbtns"><button class="pri" data-act="acAdd">${T.acAdd}</button><button class="ghost" data-act="acSep">${T.acSep}</button><button class="linkb" data-act="acCancel">${T.acCancel}</button></div><p class="note">${T.acNote}</p>`)}
+function acctChoice(k){const u=syUser;if(!u||!syHold)return;closeM();
+  if(k==='cancel'){syHold=false;sy=syEmpty();syLoadSdk().then(a=>a.signOut()).catch(()=>{});syPaint();render();return}
+  if(k==='sep'){acctOpen(u,'',{guest:true});return}
+  if(!acctMeta(u.uid)){try{localStorage.setItem('gym.owner',u.uid)}catch{acctFail();return}syHold=false;sy=acctSy(u);sySave();syPaint();toast(T.acAdded);render();syRun(true);return}
+  acctAddKept(u)}
+/* "add" when this account also has data kept on this device: open it and add the data without an account to it. Lists are
+   joined by id (for the same workout the copy with every completed set of the other wins, otherwise the account's);
+   single values are added only where the account has none, the rest stays as data without an account. */
+function acctAddKept(u){const G={};for(const k of ACCT_DATA){const v=localStorage.getItem(k);if(v!=null)G[k]=v}acctSwitching=true;clearTimeout(syT);
+  if(!acctMove('',u.uid,{guest:true})){acctSwitching=false;acctFail();return}
+  const P=acctPre('');try{for(const k of Object.keys(G)){
+      if(ACCT_LISTS.includes(k)){const A=JSON.parse(localStorage.getItem(k)||'[]'),m=new Map((Array.isArray(A)?A:[]).filter(x=>x&&x.id).map(x=>[String(x.id),x]));
+        for(const x of JSON.parse(G[k])||[]){if(!x||!x.id)continue;const a=m.get(String(x.id));if(!a||(k==='gym.hist'&&syWk(a,x)==='remote'))m.set(String(x.id),x)}
+        localStorage.setItem(k,JSON.stringify([...m.values()]))}
+      else if(localStorage.getItem(k)==null)localStorage.setItem(k,G[k]);else continue;
+      localStorage.removeItem(P+k)}
+    const m=acctMeta('');if(m){m.keys=m.keys.filter(k=>localStorage.getItem(P+k)!=null);localStorage.setItem(P+'meta',JSON.stringify(m))}
+    if(!localStorage.getItem('gym.sync'))localStorage.setItem('gym.sync',JSON.stringify(acctSy(u)));sessionStorage.setItem('hx.acct',T.acAdded)}catch{}
+  location.reload()}
+setTimeout(()=>{let m='';try{m=sessionStorage.getItem('hx.acct')||'';sessionStorage.removeItem('hx.acct')}catch{}if(m)toast(m)},900);
 if(syOK()&&sy.uid)syLoadSdk().catch(()=>{});
 
 /* ---------- coach: offline and rule-based. Reads history, recovery and the plan, and says a few specific things ---------- */
