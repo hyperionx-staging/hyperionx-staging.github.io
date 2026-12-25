@@ -71,14 +71,16 @@ function acctResume(j){if(!j)return true;if(j.p==='w'||(j.p==='c'&&!acctMeta(j.f
   return acctFinish(j)}
 /* every switch made while the app runs: one tab at a time (Web Locks where the browser has them), announced in the journal
    first and started after a short pause, so other tabs stop writing before anything is copied */
+let acctMine='';/* Phase 4C: id of this tab's own switch while it runs (see the storage listener) */
 function acctSwitch(from,to,meta){acctSwitching=true;
   const run=async()=>{if(acctTxn()||acctOwner()!==(from&&from[0]!=='~'?from:''))return false;const j={id:uid(),f:from,t:to,p:'w',at:Date.now()};if(!acctTxnSet(j))return false;
-    await new Promise(r=>setTimeout(r,350));return acctMove(from,to,meta,j)};
+    acctMine=j.id;try{await new Promise(r=>setTimeout(r,350));return acctMove(from,to,meta,j)}finally{acctMine=''}};
   try{if(navigator.locks)return navigator.locks.request('hx-acct',run)}catch{}return run()}
 /* Phase 4B.2 legacy checkpoint: data with no account whose sync record shows it was synced with an account before
    (versions up to gym-v91 signed out without putting it aside). Its owner is uncertain, so at start-up it is moved into
-   its own hidden kept copy (gym.acct.~<id>.*), never shown, uploaded or merged. It is offered back only to an account
-   whose own cloud data proves this device synced with it (acctLegacyCheck), and only with the user's confirmation. */
+   its own hidden kept copy (gym.acct.~<id>.*), never shown, uploaded, merged or offered to any account. Phase 4C: an email
+   match plus matching content hashes is not proof of ownership (a previously mixed account or identical records pass
+   it), so the app no longer offers it; recovery is an owner decision outside the app. Nothing is deleted. */
 const acctIsLegacy=s=>!!s&&!s.uid&&!!(s.email||Object.values(s.snap||{}).some(v=>v&&Object.keys(v).length));
 /* start-up, before any data is read */
 try{const j=acctTxn();
@@ -95,7 +97,8 @@ if(acctLocked==='busy'){const fin=()=>{let ok=false;try{ok=acctResume(acctTxn())
   try{if(navigator.locks)navigator.locks.request('hx-acct',{ifAvailable:true},l=>{if(l)fin()});/* held: the other tab's switch reloads this one */
     else setTimeout(()=>{const j=acctTxn();if(!j||Date.now()-(j.at||0)>5000)fin();else setTimeout(()=>location.reload(),3000)},500)}catch{}}
 /* another tab switched owner or started a switch: reload so this tab never writes the previous owner's data back */
-addEventListener('storage',e=>{if(e.key==='gym.owner'||e.key===TXN||e.key===null){if(e.key===TXN&&!e.newValue&&acctLocked!=='busy'&&!acctSwitching&&acctOwner()===acctPage)return;acctSwitching=true;location.reload()}});
+addEventListener('storage',e=>{if(e.key===TXN&&acctMine&&acctTxn()?.id===acctMine)return;/* Phase 4C: without Web Locks two tabs can announce a switch at once; the one whose journal entry is in storage finishes it (the other sees a different id and reloads) */
+  if(e.key==='gym.owner'||e.key===TXN||e.key===null){if(e.key===TXN&&!e.newValue&&acctLocked!=='busy'&&!acctSwitching&&acctOwner()===acctPage)return;acctSwitching=true;location.reload()}});
 const DAY=864e5,RESTS=[30,45,60,90,120,150,180,240,300],PLATES=[25,20,15,10,5,2.5,1.25];
 const first=(...a)=>a.find(x=>x!==undefined&&x!==null&&x!=='')??'';
 
@@ -1827,7 +1830,7 @@ async function syRun(initial){if(!sy.uid||!syUser||syBusy||syHold||acctSwitching
     else{/* workouts are uploaded only after the download, so a partial copy here never replaces a fuller one in the cloud */
       keys=[...syDirty];const h=keys.includes('gym.hist');syDirty.clear();if(h)syDirty.add('gym.hist');
       await syPush(keys.filter(k=>k!=='gym.hist'));await syPull();if(h){syDirty.delete('gym.hist');await syPush(['gym.hist'])}}
-    await syPhotos();sy.at=Date.now();sySave();syFails=0;if(initial&&phs.length&&!mOpen)render();if(initial)acctLegacyCheck()}
+    await syPhotos();sy.at=Date.now();sySave();syFails=0;if(initial&&phs.length&&!mOpen)render();}
   catch(e){syErr=navigator.onLine===false?'off':String(e.message||e);console.warn('sync',e);
     /* Phase 4B.1: what was not uploaded stays pending and is retried, with a growing pause (15 s doubling to 5 min) */
     if(!initial)keys.forEach(k=>syDirty.add(k));syFails++}
@@ -1840,7 +1843,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const syAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return !t?'':m<1?T.syNow:m<60?T.syMin(m):fmtS(t)};
 function syCard(){if(!syOK())return'';
   if(sy.uid)return `<div class="sycard on" id="sycard"><div class="syh"><span class="syav">${esc((sy.name||sy.email||'?').trim()[0]?.toUpperCase()||'?')}</span><div><b>${esc(sy.name||sy.email)}</b><small id="syst">${syStatus()}</small></div></div>
-   <p class="note">${T.syOnP}</p><div class="row">${syHold?`<button class="pri sm" data-act="acChoose">${T.acChooseB}</button>`:acctLegOk?`<button class="pri sm" data-act="acLegReview">${T.acLegB}</button>`:`<button class="ghost sm" data-act="syNow">${T.syNowB}</button>`}<span class="sp"></span><button class="x" data-act="syOut">${T.syOut}</button></div></div>`;
+   <p class="note">${T.syOnP}</p><div class="row">${syHold?`<button class="pri sm" data-act="acChoose">${T.acChooseB}</button>`:`<button class="ghost sm" data-act="syNow">${T.syNowB}</button>`}<span class="sp"></span><button class="x" data-act="syOut">${T.syOut}</button></div></div>`;
   if(!syA)setTimeout(()=>syLoadSdk().catch(()=>{}),0);
   return `<div class="sycard" id="sycard"><div class="syh"><i class="sycl" aria-hidden="true"></i><div><b>${T.syH}</b><small>${T.syP}</small></div></div>
    <button class="sygo" data-act="syGoogle"><i class="syg" aria-hidden="true"></i>${T.syGoogle}</button>
@@ -1870,7 +1873,7 @@ const SY_ACT={
   syOut:()=>{const pend=sy.uid&&syUser?syDiff([...Object.keys(SY_ARR),...SY_KV]).length:0;
     ask(T.syOutQ,[T.syOutP,pend?T.syOutPend(pend):'',cur?T.syOutCur:''].filter(Boolean).join(' '),T.syOut,async()=>{
       if(!await acctAway(T.acOut(bidi(sy.email||sy.name||'')),true,true))return;try{const a=await syLoadSdk();await a.signOut()}catch{}location.reload()})},
-  acRetry:()=>location.reload(),acLegReview:()=>acctLegAsk(),acLegAdd:()=>acctLegAdd(),acLegKeep:()=>{closeM()},acAdd:()=>acctChoice('add'),acSep:()=>acctChoice('sep'),acCancel:()=>acctChoice('cancel'),acChoose:()=>syUser&&syHold&&acctAsk(syUser)};
+  acRetry:()=>location.reload(),acAdd:()=>acctChoice('add'),acSep:()=>acctChoice('sep'),acCancel:()=>acctChoice('cancel'),acChoose:()=>syUser&&syHold&&acctAsk(syUser)};
 /* ---------- Phase 4B.1 follow-up: signing in and out on a shared device ---------- */
 const bidi=t=>t?'\u2068'+t+'\u2069':t;/* keeps an email in one piece inside right-to-left text */
 const acctSy=u=>({uid:u.uid,email:u.email||'',name:u.displayName||'',last:'',snap:{},kvU:{},phUp:{},at:0});
@@ -1943,38 +1946,6 @@ function viewLocked(){const r=acctSyRaw(),who=r.email||r.name||'';
   return acctLocked==='stuck'?`<section class="card aclock"><h2 id="aclockh">${T.acStuckH}</h2><p class="sub">${T.acStuckP}</p><button class="pri" data-act="acRetry">${T.lsRetry}</button></section>`
   :acctLocked==='busy'?`<section class="card aclock"><h2 id="aclockh">${T.acBusyH}</h2><p class="sub">${T.acBusyP}</p></section>`
   :`<section class="card aclock"><h2 id="aclockh">${T.acLockH}</h2><p class="sub">${who&&acctLocked!=='legacy'?T.acLockP(`<bdi>${esc(who)}</bdi>`):T.acLockAnon}</p><p class="note">${T.acLockNote}</p><button class="pri" data-act="settings">${T.acLockIn}</button></section>`}
-/* ---------- Phase 4B.2 legacy checkpoint: establishing ownership of hidden legacy data ----------
-   Evidence, never the email alone: the hidden copy's sync record holds, for every record this device last synced, a hash
-   of exactly what it uploaded (snap[key][id], the same function in gym-v73). The signed-in account's own cloud is read;
-   ownership is established only if (1) the email of the account the device last synced with equals this account's and
-   (2) at least one record of the hidden copy's sync record is in this account's cloud with exactly that content. Even
-   then the data is only offered: the user confirms, the account's newer copies win, and the hidden copy is kept. */
-let acctLegOk=null;/* {id, n} once established for the signed-in account */
-async function acctLegacyCheck(){acctLegOk=null;if(!sy.uid||acctOwner()!==sy.uid||syHold||acctSwitching)return;
-  const em=String(sy.email||'').toLowerCase(),C=acctList().filter(x=>x.legacy&&!(x.added||[]).includes(sy.uid)&&x.email&&String(x.email).toLowerCase()===em);if(!em||!C.length)return;
-  let docs;try{const r=await syFetch(`/users/${sy.uid}:runQuery`,{structuredQuery:{from:[{collectionId:'d'}]}});docs=(r||[]).map(x=>x.document).filter(Boolean)}catch{return}
-  if(acctSwitching||acctOwner()!==sy.uid)return;
-  const cloud={};for(const d of docs){const f=d.fields||{};if(f.x?.booleanValue)continue;cloud[d.name.split('/').pop()]=hsh(f.j?.stringValue||'')}
-  for(const c of C){const P=acctPre(c.id);let snap={};try{snap=JSON.parse(localStorage.getItem(P+'gym.sync')||'{}').snap||{}}catch{}
-    let match=0;for(const[key,kind]of Object.entries(SY_ARR))for(const[id,h]of Object.entries(snap[key]||{}))if(cloud[kind+'~'+id]===h)match++;
-    if(!match)continue;
-    /* what the hidden copy has that the account's cloud does not have exactly: the changes never uploaded */
-    let n=0;for(const[key,kind]of Object.entries(SY_ARR)){let L=[];try{L=JSON.parse(localStorage.getItem(P+key)||'[]')||[]}catch{}for(const x of L)if(x&&x.id&&cloud[kind+'~'+x.id]!==hsh(JSON.stringify(x)))n++}
-    if(!n)continue;/* everything in it is already in the account: nothing to offer, the hidden copy stays */
-    acctLegOk={id:c.id,n};syPaint();if(!sessionStorage.getItem('hx.leg.'+c.id)){try{sessionStorage.setItem('hx.leg.'+c.id,'1')}catch{}acctLegAsk()}return}}
-function acctLegAsk(){if(!acctLegOk)return;openM(`<h2 id="aclegq">${T.acLegH}</h2><p class="sub">${T.acLegP(acctLegOk.n)}</p>
-  <div class="acbtns"><button class="pri" data-act="acLegAdd">${T.acLegAdd}</button><button class="ghost" data-act="acLegKeep">${T.acLegKeep}</button></div><p class="note">${T.acLegNote}</p>`)}
-/* add the hidden copy's records to the signed-in account: joined by id (for a workout the copy with every completed set
-   of the other wins, otherwise the account's), single values only where the account has none. Nothing is removed from
-   the hidden copy; it is marked as added for this account. */
-function acctLegAdd(){const L=acctLegOk;if(!L||!sy.uid||acctOwner()!==sy.uid||lsBad())return;closeM();const P=acctPre(L.id),m0=acctMeta(L.id);if(!m0)return;acctSwitching=true;clearTimeout(syT);
-  try{for(const k of ACCT_DATA){const v=localStorage.getItem(P+k);if(v==null)continue;
-      if(ACCT_LISTS.includes(k)){const A=JSON.parse(localStorage.getItem(k)||'[]'),m=new Map((Array.isArray(A)?A:[]).filter(x=>x&&x.id).map(x=>[String(x.id),x]));
-        for(const x of JSON.parse(v)||[]){if(!x||!x.id)continue;const a=m.get(String(x.id));if(!a||(k==='gym.hist'&&syWk(a,x)==='remote'))m.set(String(x.id),x)}
-        localStorage.setItem(k,JSON.stringify([...m.values()]))}
-      else if(localStorage.getItem(k)==null)localStorage.setItem(k,v)}
-    localStorage.setItem(P+'meta',JSON.stringify({...m0,added:[...(m0.added||[]),sy.uid]}));sessionStorage.setItem('hx.acct',T.acLegAdded)}catch{toast(T.acErr)}
-  location.reload()}
 setTimeout(()=>{let m='';try{m=sessionStorage.getItem('hx.acct')||'';sessionStorage.removeItem('hx.acct');if(!m&&sessionStorage.getItem('hx.legHid')){m=T.acLegHid;sessionStorage.removeItem('hx.legHid')}}catch{}if(m)toast(m)},900);
 if(syOK()&&(sy.uid||(!acctLocked&&acctOwner()&&sessionStorage.getItem('hx.own')===acctOwner())))syLoadSdk().catch(()=>{});
 

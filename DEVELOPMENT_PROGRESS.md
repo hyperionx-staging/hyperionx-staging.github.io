@@ -42,7 +42,8 @@ A push to `main` is a production deploy. Phase work is pushed only to `develop`.
 | 4B.1 follow-up | Shared-device account isolation (F6): one owner's data per workspace, others kept aside, explicit consent for data without an account | Accepted provisionally by QA for development | `checkpoint/phase4b1f-start` = `e745c5b`; `checkpoint/phase4b1f` = `e96eacf` | Provisional |
 | 4B.1 final hardening | Storage-full fail-closed lock, switch journal and crash recovery, cross-tab write guard, photo isolation, uncertain legacy data, stale gym-v73 release and rollback plan | Complete on `develop` (gym-v93), staging updated (Firebase off there), approved by QA for development (Phase 4B.1 approved) | `checkpoint/phase4b1h-start` = `e96eacf`; `checkpoint/phase4b1h` = `24045fb` | Approved (development) |
 | 4B.2 legacy checkpoint | Previously synced legacy data with uncertain ownership hidden and isolated; offered back only on cloud evidence plus confirmation; never deleted | Complete on `develop` (gym-v94), all suites pass (`docs/PHASE4B1_FIREBASE_SECURITY.md` section 11) | `checkpoint/phase4b2-start` = `24045fb` | Part of 4B.2 |
-| 4B.2 security hardening | API key and domain audit; authentication (neutral reset answer, 8+ for new passwords); Content Security Policy; App Check evaluation; stale-client rollout; consolidated blockers | Complete on `develop` (gym-v96), waiting for QA (`docs/PHASE4B2_SECURITY_HARDENING.md`) | `checkpoint/phase4b2-start` = `24045fb`; substeps `checkpoint/phase4b2-legacy`, `-apikey`, `-auth`, `-csp`, `-appcheck`, `checkpoint/phase4b2` | Pending |
+| 4B.2 security hardening | API key and domain audit; authentication (neutral reset answer, 8+ for new passwords); Content Security Policy; App Check evaluation; stale-client rollout; consolidated blockers | Approved by QA for development (gym-v96, `docs/PHASE4B2_SECURITY_HARDENING.md`) | `checkpoint/phase4b2-start` = `24045fb`; substeps `checkpoint/phase4b2-legacy`, `-apikey`, `-auth`, `-csp`, `-appcheck`, `checkpoint/phase4b2` | Pending |
+| 4C real-device and integration testing | Firebase test environment (owner setup, harness); legacy recovery review; Web Locks fallback; physical-device checklist D1–D9 and beyond; simulations recorded separately | Complete on `develop` (gym-v98), waiting for QA. **Physical-device and real-Firebase tests NOT performed** (`docs/PHASE4C_REAL_DEVICE_TESTING.md`, `docs/PHASE4C_DEVICE_CHECKLIST.md`) | `checkpoint/phase4c-start` = `3280124`; `checkpoint/phase4c-legacy`, `-weblocks`, `-harness`, `checkpoint/phase4c` | Pending |
 | 4B.2–10 | — | Not started | — | — |
 
 ## Completed tasks
@@ -143,6 +144,8 @@ Earlier ad-hoc checks (before Phase 1, on production code `a8ef147`):
 
 ## Current issues and limitations
 
+- **Phase 4C:** no physical-device test and no real-Firebase test has been performed; the owner setup for an isolated Firebase test project is in `docs/PHASE4C_REAL_DEVICE_TESTING.md` section 2 and the manual checklist in `docs/PHASE4C_DEVICE_CHECKLIST.md`. Hidden legacy data has no in-app recovery (owner decision pending). B5 (3D arm positions) still needs a coach review. Video playback could not be checked from the development environment.
+
 - **Phase 4B.2:** the consolidated list of production release blockers is `docs/PHASE4B2_SECURITY_HARDENING.md` section 6. Production Firebase settings (API key restrictions, authorized domains, enumeration protection, password policy, rules) were not inspected or changed; real sign-in and sync under the CSP need a test Firebase project. The CSP needs `style-src 'unsafe-inline'` and cannot set `frame-ancestors` on GitHub Pages. App Check is evaluated, not added.
 
 From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
@@ -174,6 +177,8 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 
 | Version | Date | Summary |
 |---|---|---|
+| gym-v98 | 2026-12-25 | Without Web Locks, simultaneous account switches in two tabs now complete (one tab finishes, the other reloads) (`develop` only) |
+| gym-v97 | 2026-12-25 | Hidden legacy data is no longer offered on email + content-hash evidence; it stays isolated (`develop` only) |
 | gym-v96 | 2026-12-24 | Content Security Policy (meta tag); inline form handler replaced; MediaPipe usage log now blocked (`develop` only) |
 | gym-v95 | 2026-12-24 | Password reset gives the same answer whether or not an account exists; new passwords 8+ characters (`develop` only) |
 | gym-v94 | 2026-12-24 | Legacy data synced before with an account (owner uncertain) is hidden at the update and offered back only to an account whose cloud proves this device synced with it, with confirmation (`develop` only) |
@@ -203,6 +208,8 @@ From the Phase 1 audit (full list in `docs/AUDIT_PHASE1.md`):
 | gym-v70 | 2026-12-23 | Body-weight button |
 
 ## Rollback instructions
+
+Phase 4C (on `develop`): `git reset --hard checkpoint/phase4c-start` (gym-v96) or a substep checkpoint (`checkpoint/phase4c-legacy`, `-weblocks`, `-harness`). gym-v97/v98 keep every storage format of gym-v94–v96.
 
 Phase 4B.2 (on `develop`): `git reset --hard checkpoint/phase4b2-start` (gym-v93), or a substep checkpoint (`checkpoint/phase4b2-legacy`, `-apikey`, `-auth`, `-csp`, `-appcheck`); removing only the CSP: delete the `Content-Security-Policy` meta line in `index.html` and bump `sw.js`. Device-side limits: `docs/PHASE4B2_SECURITY_HARDENING.md` section 5.4.
 
@@ -346,3 +353,7 @@ User data is not touched by a code rollback (it lives in the browser and Firebas
 | 4B.2 auth | js/app.js, js/i18n.js, js/i18n-ru.js, sw.js, tests/sync.js | Neutral password-reset answer, 8+ characters for new accounts, policy error mapped; `syWeak`/`syResetSent` texts; `authMessages` test; gym-v95 |
 | 4B.2 CSP | index.html, js/app.js, sw.js, tests/csp.js (new), tests/README.md | Policy meta tag; `onsubmit` replaced by a listener; 18-check CSP test; gym-v96 |
 | 4B.2 docs | docs/PHASE4B2_SECURITY_HARDENING.md (new), DEVELOPMENT_PROGRESS.md | Sections 1–6: API keys, authentication, CSP, App Check, rollout, blockers |
+| 4C legacy | js/app.js, js/i18n.js, js/i18n-ru.js, sw.js, tests/sync.js, tests/README.md, docs/PHASE4B1_FIREBASE_SECURITY.md | Legacy offer removed (`acctLegacyCheck`, `acctLegAsk`, `acctLegAdd`, `acLeg*` strings except `acLegHid`/`acLegOut`); `acLegOut` rewritten; `legacyNotProof`; `acctLegacy` updated; section 11.3 superseded note; gym-v97 |
+| 4C Web Locks | js/app.js, sw.js, tests/sync.js, tests/README.md | `acctMine` in `acctSwitch` and the storage listener; `SYNOLOCKS` mode; `acctTabsSwitchRace`; test notes in the runner; gym-v98 |
+| 4C harness | tests/real-firebase.js (new), tools/build-staging.sh (new), tests/README.md | Real-Firebase checks (test project only), staging build with a guarded test-project option |
+| 4C docs | docs/PHASE4C_REAL_DEVICE_TESTING.md (new), docs/PHASE4C_DEVICE_CHECKLIST.md (new), docs/PHASE4B2_SECURITY_HARDENING.md, tests/timer-suspend.js (new), tests/README.md, DEVELOPMENT_PROGRESS.md | Owner setup, findings, results; manual checklist; blockers updated; locked-screen timer simulation |
