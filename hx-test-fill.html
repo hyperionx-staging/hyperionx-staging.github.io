@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>HYPERIONX staging · storage test tools</title>
+<style>
+body{font:16px/1.45 system-ui,sans-serif;margin:20px auto;max-width:520px;padding:0 16px;color:#111;background:#fff}
+button,a.b{display:block;box-sizing:border-box;width:100%;font:inherit;padding:14px 16px;margin:10px 0;border-radius:10px;border:1px solid #888;background:#f4f4f4;color:#111;text-align:center;text-decoration:none}
+#s{white-space:pre-wrap;background:#fff7e0;border:1px solid #e0c060;padding:12px;border-radius:10px}
+</style>
+</head>
+<body>
+<!-- STAGING-ONLY TEST TOOL (Phase 4C). Copied into staging builds by tools/build-staging.sh; never part of the app or production.
+     It fills this site's local storage with filler entries (keys starting with "__hxfill.") until the browser refuses more,
+     and removes them again. It never reads, changes or deletes the app's own data. -->
+<h1>Storage test tools</h1>
+<p><b>Staging only.</b> For checklist tests D2 and D3. "Fill" adds filler data until this browser refuses to store more,
+so the app's next save fails as it would on a full phone. "Free" removes only the filler. Your workouts are not read,
+changed or deleted.</p>
+<div id="s">…</div>
+<button id="fill" type="button">1. Fill storage completely</button>
+<button id="free" type="button">2. Free storage (remove the filler)</button>
+<a class="b" href="./">Back to the app</a>
+<script>
+const P='__hxfill.';
+function used(){let n=0,f=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k)||'',b=(k.length+v.length)*2;n+=b;if(k.startsWith(P))f+=b}return{n,f}}
+function show(m){const u=used();document.getElementById('s').textContent=(m?m+'\n\n':'')+'Local storage in use: '+Math.round(u.n/1024)+' KB, of which filler: '+Math.round(u.f/1024)+' KB'}
+document.getElementById('fill').addEventListener('click',()=>{let size=256*1024,i=0,c='x'.repeat(size),t=Date.now();
+  while(size>=8){try{localStorage.setItem(P+t+'.'+(i++),c)}catch(e){size=size>>1;c='x'.repeat(size)}}
+  show('FULL: the browser refused to store more. Go back to the app now.')});
+document.getElementById('free').addEventListener('click',()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P))ks.push(k)}
+  ks.forEach(k=>localStorage.removeItem(k));show('FREED: removed '+ks.length+' filler entries. Go back to the app.')});
+show('');
+</script>
+</body>
+</html>
