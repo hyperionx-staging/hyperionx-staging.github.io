@@ -8,7 +8,7 @@ const dismissed=()=>{try{return localStorage.getItem('gym.installHint')==='no'}c
 const bar=document.getElementById('install'),msg=document.getElementById('installm'),go=document.getElementById('installgo'),x=document.getElementById('installx');
 let deferred=null;
 const show=(text,canInstall)=>{if(standalone||dismissed())return;msg.textContent=text;go.hidden=!canInstall;go.textContent=t3('התקן','Install','Установить');x.setAttribute('aria-label',t3('סגור','Close','Закрыть'));bar.hidden=false};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;show(t3('אפשר להתקין את HYPERIONX כאפליקציה בטלפון.','You can install HYPERIONX as an app on this phone.','HYPERIONX можно установить на телефон как приложение.'),true)});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;show(t3('אפשר להתקין את ZEUSREP כאפליקציה בטלפון.','You can install ZEUSREP as an app on this phone.','ZEUSREP можно установить на телефон как приложение.'),true)});
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
 if(ios)setTimeout(()=>show(t3('להתקנה: לחץ על כפתור השיתוף ב-Safari ובחר "הוסף למסך הבית".','To install: tap Share in Safari, then "Add to Home Screen".','Для установки: нажмите «Поделиться» в Safari и выберите «На экран «Домой»».'),false),1500);
 go.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch{}deferred=null;bar.hidden=true});

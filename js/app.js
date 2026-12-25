@@ -732,7 +732,7 @@ function navHTML(){
   const row=(k,l,sub)=>`<button class="nvrow${tab===k&&!navAway?' on':''}" data-act="navGo" data-go="${k}" ${tab===k?'aria-current="page"':''}><i class="nvic">${nIco(k)}</i><span><b>${l}</b><small>${sub}</small></span><i class="nvchev" aria-hidden="true"></i></button>`;
   const tile=(k,l,cls='')=>`<button class="nvtile ${cls}" data-act="navGo" data-go="${k}"><i class="nvic">${nIco(k)}</i><b>${l}</b></button>`;
   return `<div class="nvbg" data-act="navClose"></div><aside class="nvp" role="dialog" aria-modal="true" aria-label="${T.nvMenu}">
-  <div class="nvh"><img src="icons/mark.png" alt=""><div><b dir="ltr">HYPERION<em>X</em></b><small dir="ltr">WORKOUT &amp; PERFORMANCE</small></div><button class="nvx" data-act="navClose" aria-label="${T.close}">${nIco('x')}</button></div>
+  <div class="nvh"><img src="icons/mark.png" alt=""><div><b dir="ltr">ZEUS<em>REP</em></b><small dir="ltr">EVERY REP. THUNDER.</small></div><button class="nvx" data-act="navClose" aria-label="${T.close}">${nIco('x')}</button></div>
   <div class="nvs"><p class="nvl">${T.nvMain}</p><div class="nvgrp">${row('now',T.now,T.nvSub.now)}${row('pg',T.tabPg,T.nvSub.pg)}${row('lib',T.lib,T.nvSub.lib)}${row('hist',T.hist,T.nvSub.hist)}${row('me',T.meTab,T.nvSub.me)}${row('stats',T.stats,T.nvSub.stats)}</div>
   <p class="nvl">${T.nvTools}</p>
   <button class="nvlost" data-act="navGo" data-go="random"><i class="nvic">${nIco('random')}</i><span><b>${T.rnH}</b><small>${T.rnSub}</small></span></button>
@@ -1036,7 +1036,7 @@ async function achShare(k){const a=achState().find(x=>x.k===k);if(!a||!a.lv)retu
   g.fillStyle='#0A0A0C';g.fillRect(0,0,1080,1350);const rg=g.createRadialGradient(540,560,40,540,560,620);rg.addColorStop(0,col+'40');rg.addColorStop(1,'#0A0A0C00');g.fillStyle=rg;g.fillRect(0,0,1080,1350);
   const mk=new Image();mk.src='icons/mark.png';await mk.decode().catch(()=>{});try{g.drawImage(mk,78,70,96,80)}catch{}
   const F=(w,sz)=>`${w} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Heebo,Roboto,Arial,sans-serif`;
-  g.fillStyle='#F4F4F6';g.font=F(800,52);g.textAlign='left';g.direction='ltr';g.fillText('HYPERION',190,130);g.fillStyle='#FF6B1A';g.fillText('X',190+g.measureText('HYPERION').width,130);
+  g.fillStyle='#F4F4F6';g.font=F(800,52);g.textAlign='left';g.direction='ltr';g.fillText('ZEUS',190,130);g.fillStyle='#FF6B1A';g.fillText('REP',190+g.measureText('ZEUS').width,130);
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(medal(a,a.lv));await img.decode().catch(()=>{});try{g.drawImage(img,290,250,500,500)}catch{}
   g.textAlign='center';g.direction=document.dir==='rtl'?'rtl':'ltr';g.fillStyle=col;g.font=F(700,40);g.fillText(T.achCard,540,860);
   g.fillStyle='#F4F4F6';g.font=F(800,96);g.fillText(T.achN[a.k],540,975);g.fillStyle=col;g.font=F(700,54);g.fillText(T.achTiers[a.lv-1],540,1050);
@@ -1044,7 +1044,7 @@ async function achShare(k){const a=achState().find(x=>x.k===k);if(!a||!a.lv)retu
   if(a.ats[a.lv-1]){g.font=F(500,30);g.fillStyle='#71717A';g.fillText(new Date(a.ats[a.lv-1]).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}),540,1175)}
   g.fillStyle='#FF6B1A';g.fillRect(440,1250,200,6);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return;const file=new File([blob],`tork-${a.k}.png`,{type:'image/png'});
-  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'HYPERIONX'});return}}catch(e){if(e?.name==='AbortError')return}
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'ZEUSREP'});return}}catch(e){if(e?.name==='AbortError')return}
   const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast(T.achSaved)}
 const confetti=()=>`<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,i)=>`<i style="--x:${(Math.random()*200-100).toFixed(0)}px;--y:${(-60-Math.random()*160).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg;--d:${(Math.random()*.25).toFixed(2)}s;--c:${['#FF6B1A','#F4F4F6','#FF6B1A','#8FE3FF','#EAC54F'][i%5]}"></i>`).join('')}</div>`;
 
@@ -1231,7 +1231,7 @@ async function wkShare(){const R=weekRep(wkWs);if(!R.n)return;
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),F=(w,sz)=>`${w} ${sz}px -apple-system,BlinkMacSystemFont,"Segoe UI",Heebo,Roboto,Arial,sans-serif`,rtl=document.dir==='rtl';
   g.fillStyle='#0A0A0C';g.fillRect(0,0,1080,1350);const rg=g.createRadialGradient(540,430,40,540,430,640);rg.addColorStop(0,'#FF6B1A33');rg.addColorStop(1,'#0A0A0C00');g.fillStyle=rg;g.fillRect(0,0,1080,1350);
   const mk=new Image();mk.src='icons/mark.png';await mk.decode().catch(()=>{});try{g.drawImage(mk,78,70,96,80)}catch{}
-  g.fillStyle='#F4F4F6';g.font=F(800,52);g.textAlign='left';g.direction='ltr';g.fillText('HYPERION',190,130);g.fillStyle='#FF6B1A';g.fillText('X',190+g.measureText('HYPERION').width,130);
+  g.fillStyle='#F4F4F6';g.font=F(800,52);g.textAlign='left';g.direction='ltr';g.fillText('ZEUS',190,130);g.fillStyle='#FF6B1A';g.fillText('REP',190+g.measureText('ZEUS').width,130);
   g.textAlign='center';g.direction=rtl?'rtl':'ltr';g.fillStyle='#FF6B1A';g.font=F(700,40);g.fillText(T.wkH,540,250);
   g.fillStyle='#A1A1AA';g.font=F(500,34);g.fillText(wkRange(R.ws,R.we),540,305);
   const f=Math.min(1,R.n/R.goal);g.lineWidth=34;g.lineCap='round';g.strokeStyle='#26262C';g.beginPath();g.arc(540,520,150,0,Math.PI*2);g.stroke();
@@ -1243,7 +1243,7 @@ async function wkShare(){const R=weekRep(wkWs);if(!R.n)return;
   if(R.prs[0]){g.fillStyle='#FF6B1A';g.font=F(700,36);g.fillText(`${T.wkStar}: ${nm(R.prs[0].n)} \u2066+${nW(R.prs[0].d)}\u2069 ${T.kg}`,540,1210)}
   g.fillStyle='#FF6B1A';g.fillRect(440,1265,200,6);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return;const file=new File([blob],`tork-week-${new Date(R.ws).toISOString().slice(0,10)}.png`,{type:'image/png'});
-  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'HYPERIONX'});return}}catch(e){if(e?.name==='AbortError')return}
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'ZEUSREP'});return}}catch(e){if(e?.name==='AbortError')return}
   const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast(T.achSaved)}
 
 /* ---------- body measurements ---------- */
@@ -1587,14 +1587,14 @@ async function phCard(bId,xId){const [b,x]=[phs.find(p=>p.id===bId),phs.find(p=>
     g.strokeStyle=i?'rgba(255,107,26,.9)':'rgba(255,255,255,.22)';g.lineWidth=i?4:2;rr(X,y,fw,fh,34);g.stroke();
     g.direction=rtl?'rtl':'ltr';g.textAlign='center';g.fillStyle=i?'#FF6B1A':'#fff';g.font='800 44px Heebo, Archivo, sans-serif';g.fillText(l,X+fw/2,y+fh-66);
     g.fillStyle='rgba(255,255,255,.8)';g.font='500 30px Heebo, sans-serif';g.fillText(fmtS(p.t)+'.'+new Date(p.t).getFullYear(),X+fw/2,y+fh-24)});
-  if(logo)g.drawImage(logo,W/2-120-60,74,92,80);g.direction='ltr';g.textAlign='left';g.fillStyle='#fff';g.font='800 56px Archivo, sans-serif';g.fillText('HYPERION',W/2-70,136);const tw=g.measureText('HYPERION').width;g.fillStyle='#FF6B1A';g.fillText('X',W/2-70+tw,136);
+  if(logo)g.drawImage(logo,W/2-120-60,74,92,80);g.direction='ltr';g.textAlign='left';g.fillStyle='#fff';g.font='800 56px Archivo, sans-serif';g.fillText('ZEUS',W/2-70,136);const tw=g.measureText('ZEUS').width;g.fillStyle='#FF6B1A';g.fillText('REP',W/2-70+tw,136);
   const wk=wksApart(b.t,x.t),wb=phBw(b.t),wx=phBw(x.t),parts=[T.phWeeks(wk)];if(wb!=null&&wx!=null)parts.push('\u2066'+(wx-wb>0?'+':'')+nW(wx-wb)+'\u2069 '+T.kg);
   g.direction=rtl?'rtl':'ltr';g.textAlign='center';g.fillStyle='#fff';g.font='800 64px Heebo, Archivo, sans-serif';g.fillText(parts[0],W/2,1010);
   if(parts[1]){g.fillStyle='#1EA7FF';g.font='700 46px Heebo, Archivo, sans-serif';g.fillText(parts[1],W/2,1080)}
-  g.fillStyle='rgba(255,255,255,.45)';g.font='600 26px Archivo, sans-serif';g.direction='ltr';g.fillText('WORKOUT & PERFORMANCE',W/2,1290);
+  g.fillStyle='rgba(255,255,255,.45)';g.font='600 26px Archivo, sans-serif';g.direction='ltr';g.fillText('EVERY REP. THUNDER.',W/2,1290);
   return new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
 async function phShareBlob(blob,name){const file=new File([blob],name,{type:blob.type});
-  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'HYPERIONX'});return}}catch(e){if(e?.name==='AbortError')return}
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'ZEUSREP'});return}}catch(e){if(e?.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 /* ---------- camera spotter (beta): counts reps and measures rep speed with on-device pose tracking.
    Nothing leaves the phone: the model and engine are served from this app and run in the browser. ---------- */
@@ -1719,11 +1719,11 @@ const PH_ACT={
     try{for(const n of phNew){const enc=await phFromFile(n.f),today=new Date().toDateString(),d=new Date(n.d+'T12:00');const t=d.toDateString()===today?Date.now():d.getTime();await phStore(enc,n.a,t)}}
     catch{$('phmsg').textContent=T.phFail;btn.disabled=false;btn.textContent=T.phSaveN(phNew.length);return}
     phNew.forEach(n=>URL.revokeObjectURL(n.url));phNew=[];toast(T.phSaved);openPh();render()},
-  phSave:async d=>{const o=await PDB.get(d.id).catch(()=>null);if(o)phShareBlob(o.full,`hyperionx-${d.id}.jpg`)},
+  phSave:async d=>{const o=await PDB.get(d.id).catch(()=>null);if(o)phShareBlob(o.full,`zeusrep-${d.id}.jpg`)},
   phDel:d=>ask(T.phDelQ,T.phDelP,T.del,async()=>{if(!acctPhotoRefs().has(String(d.id)))await PDB.del(d.id).catch(()=>{});phs=phs.filter(p=>p.id!==d.id);savePh();for(const q of['t','f'])if(phU[d.id+q]){URL.revokeObjectURL(phU[d.id+q]);delete phU[d.id+q]}render();openPh()}),
-  phShare:async d=>{const b=await phCard(d.b,d.x);if(b)phShareBlob(b,'hyperionx-before-after.jpg')},
-  phExport:async()=>{const files=[];for(const p of phs){const o=await PDB.get(p.id).catch(()=>null);if(o)files.push(new File([o.full],`hyperionx-${new Date(p.t).toISOString().slice(0,10)}-${p.a}.jpg`,{type:'image/jpeg'}))}
-    try{if(files.length&&navigator.canShare?.({files})){await navigator.share({files,title:'HYPERIONX'});return}}catch(e){if(e?.name==='AbortError')return}
+  phShare:async d=>{const b=await phCard(d.b,d.x);if(b)phShareBlob(b,'zeusrep-before-after.jpg')},
+  phExport:async()=>{const files=[];for(const p of phs){const o=await PDB.get(p.id).catch(()=>null);if(o)files.push(new File([o.full],`zeusrep-${new Date(p.t).toISOString().slice(0,10)}-${p.a}.jpg`,{type:'image/jpeg'}))}
+    try{if(files.length&&navigator.canShare?.({files})){await navigator.share({files,title:'ZEUSREP'});return}}catch(e){if(e?.name==='AbortError')return}
     for(const f of files)phShareBlob(f,f.name)},
   phIcs:()=>{const s=new Date(Date.now()+28*DAY);s.setHours(9,0,0,0);const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
     const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//workout-log//photos//EN','BEGIN:VEVENT','UID:progress-photo@workout-log',`DTSTAMP:${now}`,`DTSTART:${icsT(s)}`,'DURATION:PT15M','RRULE:FREQ=WEEKLY;INTERVAL=4',`SUMMARY:${icsEsc(T.phRemTitle)}`,`DESCRIPTION:${icsEsc(T.phRemDesc)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(T.phRemTitle)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
@@ -2554,7 +2554,7 @@ function wav(sec){const sr=8000,n=Math.round((sec+.9)*sr),b=new Uint8Array(44+n)
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function art(){return artUrl||(artUrl=new URL('icons/icon-512.png',location.href).href)}
 function lockMeta(){const ms=navigator.mediaSession;if(!ms||!tm)return;const tot=(tm.end-tm.t0)/1e3;
-  try{ms.metadata=new MediaMetadata({title:`${T.rest} · ${clock(tot*1e3)}`,artist:nextUp(),album:'HYPERIONX',artwork:art()?[{src:art(),sizes:'512x512',type:'image/png'}]:[]})}catch{}
+  try{ms.metadata=new MediaMetadata({title:`${T.rest} · ${clock(tot*1e3)}`,artist:nextUp(),album:'ZEUSREP',artwork:art()?[{src:art(),sizes:'512x512',type:'image/png'}]:[]})}catch{}
   try{ms.playbackState='playing';ms.setPositionState({duration:tot,playbackRate:1,position:Math.min(tot,Math.max(0,(Date.now()-tm.t0)/1e3))})}catch{}}
 function lockStart(){if(!st.tLock||!tm||!('mediaSession'in navigator))return;const tot=(tm.end-tm.t0)/1e3;
   la=la||Object.assign(new Audio(),{preload:'auto'});la.setAttribute('playsinline','');const old=laUrl;laUrl=wav(tot);la.src=laUrl;if(old)URL.revokeObjectURL(old);
@@ -2844,7 +2844,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='bkf')return;const f=e.t
 
 function applyLang(){
   T=uTx(TX[lang]);const r=document.documentElement;r.lang=lang;r.dir=L1().dir;document.title=T.title;
-  $('h1').innerHTML='HYPERION<em>X</em>';$('t-now').textContent=T.now;$('t-lib').textContent=T.lib;$('t-pg').textContent=T.tabPg;$('t-me').textContent=T.meTab;$('t-stats').textContent=T.stats;
+  $('h1').innerHTML='ZEUS<em>REP</em>';$('t-now').textContent=T.now;$('t-lib').textContent=T.lib;$('t-pg').textContent=T.tabPg;$('t-me').textContent=T.meTab;$('t-stats').textContent=T.stats;
   $('hset').textContent=T.settings;$('hmenu').setAttribute('aria-label',T.nvMenu);
   $('trest').textContent=T.rest;$('tskip').textContent=T.skip;$('tbl').textContent=T.rest;$('tbskip').textContent=T.skip;$('tcol').textContent=T.tCollapse;$('texp').setAttribute('aria-label',T.tExpand);$('tbig').setAttribute('aria-label',T.tH);$('gym').setAttribute('aria-label',T.gmBtn);$('toastu').textContent=T.undo;
   if(status)status=`<p class="sub">${T.saveFail}</p>`;

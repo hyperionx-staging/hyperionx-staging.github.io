@@ -1,7 +1,7 @@
 {
-  "name": "HYPERIONX",
-  "short_name": "HYPERIONX",
-  "description": "HYPERIONX: gym workout log in Hebrew and English: sets, rest timer, muscle maps, records and progress.",
+  "name": "ZEUSREP",
+  "short_name": "ZEUSREP",
+  "description": "ZEUSREP: gym workout log in Hebrew and English: sets, rest timer, muscle maps, records and progress.",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",
